@@ -6,9 +6,9 @@ public demo uses a guest sandbox; your application decides which capabilities an
 
 ## Try the source locally
 
-The workspace packages are currently private and unreleased. Clone the repository, run
-`pnpm install --frozen-lockfile`, then `pnpm build` and `pnpm demo` from the root. Use workspace
-dependencies when experimenting from a local app rather than installing a nonexistent npm package.
+The packages are on npm (`npm install @canteio/core @canteio/nextjs`). To work on Cante itself,
+clone the repository, run `pnpm install --frozen-lockfile`, then `pnpm build` and `pnpm demo` from
+the root.
 
 The actual exports today are `createCante`, `memoryStore`, `canteRoutes`, `withAgent` and the
 optional `postgresStore`. The [example app](../examples/nextjs-demo) contains their working

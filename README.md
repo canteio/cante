@@ -15,9 +15,9 @@ Think **Sign in with AI Agent**, with an equally important machine-to-machine pa
   Documents, through a consent page you own. Legacy dynamic registration still works.
 - **Poppy:** `poppy.json` discovery, and checks for signed `Poppy-Session` requests.
 
-**Status:** Early and unreleased. All three are **experimental**: checked by hand against each spec
-and tested with the official MCP SDK and the Poppy SDK, not certified, and no real AI agent host has
-been tested yet. Nothing is published to npm. To keep accounts in Supabase or Postgres, apply the files
+**Status:** Early. `@canteio/core`, `@canteio/nextjs` and `@canteio/supabase` 0.1.0 are on npm.
+All three protocols are **experimental**: checked by hand against each spec and tested with the
+official MCP SDK and the Poppy SDK, not certified, and no real AI agent host has been tested yet. To keep accounts in Supabase or Postgres, apply the files
 in `packages/supabase/sql/` in order and set `DATABASE_URL` and `CANTE_SECRET`. See
 [protocol and threat model](docs/protocol.md) for exactly what works. Sections below describe the
 target; where they differ from the code, the code and that document are accurate.
