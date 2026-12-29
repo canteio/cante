@@ -55,7 +55,8 @@ test("discover, register, use a capability, reauthenticate, stay isolated", asyn
 
 test("the hosted landing and login describe different actions; independent HTTP demo works", async () => {
   const homepage = await (await fetch(origin)).text();
-  assert.match(homepage, /Developers: add Cante to your app/);
+  assert.match(homepage, /ADD CANTE TO YOUR APP/);
+  assert.match(homepage, /Try it with your agent/);
   const login = await (await fetch(origin + "/login")).text();
   assert.match(login, /Log in with AI agent/);
   assert.match(login, /restricted account/);

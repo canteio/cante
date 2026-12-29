@@ -5,17 +5,17 @@ import { useState } from "react";
 export function CopyPrompt({ prompt }: { prompt: string }) {
   const [status, setStatus] = useState("");
   return (
-    <div className="prompt">
+    <div className="prompt-block">
       <code>{prompt}</code>
-      <button type="button" onClick={async () => {
+      <button className="copy-button" type="button" onClick={async () => {
         try {
           await navigator.clipboard.writeText(prompt);
           setStatus("Copied");
         } catch {
           setStatus("Select and copy the prompt");
         }
-      }}>Copy</button>
-      {status && <span className="muted small" role="status">{status}</span>}
+      }}>{status === "Copied" ? "Copied" : status ? "Select and copy" : "Copy prompt"}</button>
+      {status && <span className="sr-only" role="status">{status}</span>}
     </div>
   );
 }

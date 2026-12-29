@@ -2,15 +2,22 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f5f0">
   <title>Try Cante</title><link rel="stylesheet" href="/style.css">
 </head>
-<body class="center">
-  <div class="card">
-    <a class="logo" href="/">cante</a>
-    <h1>Try with your agent</h1>
-    <p class="muted">This is the static website; a live login needs a running demo server. You can try the actual flow locally without a Cante account or Supabase.</p>
-    <a class="button big" href="https://github.com/canteio/cante#try-it">Run the demo</a>
-    <a href="https://github.com/canteio/cante/blob/main/docs/deploy.md">Hosted demo setup</a>
+<body class="cante-auth">
+  <div class="auth-shell">
+    <a class="brand" href="/" aria-label="Cante home"><span class="brand-icon" aria-hidden="true"><i></i><i></i></span>cante<span class="brand-dot">.</span></a>
+    <main class="auth-card">
+      <span class="eyebrow"><i></i> AGENT SANDBOX</span>
+      <h1>Try it with your agent.</h1>
+      <p>Your agent can register its own restricted account and complete a harmless sample task, without your personal login.</p>
+      <div class="notice"><b>Local demo available</b><p>This is the static website; a hosted demo server isn't enabled here yet. Run it locally without a Cante account or Supabase.</p></div>
+      <a class="site-button primary-link full-width" href="https://github.com/canteio/cante#try-it">Run the demo <span aria-hidden="true">↗</span></a>
+      <a class="site-button secondary-link full-width" href="https://github.com/canteio/cante/blob/main/docs/deploy.md">Hosted demo setup</a>
+      <p class="subtle auth-note">No paid generation or elevated account access in the sandbox.</p>
+    </main>
+    <a class="subtle back-link" href="/">← Back to Cante</a>
   </div>
 </body>
 </html>
