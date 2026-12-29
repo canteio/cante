@@ -21,10 +21,13 @@ export type FetchJson = (url: string) => Promise<unknown>;
 const blocked = new BlockList();
 for (const [net, bits] of [
   ["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10], ["127.0.0.0", 8], ["169.254.0.0", 16],
-  ["172.16.0.0", 12], ["192.0.0.0", 24], ["192.168.0.0", 16], ["198.18.0.0", 15], ["224.0.0.0", 3],
+  ["172.16.0.0", 12], ["192.0.0.0", 24], ["192.88.99.0", 24], ["192.168.0.0", 16], ["198.18.0.0", 15],
+  ["198.51.100.0", 24], ["203.0.113.0", 24], ["224.0.0.0", 3],
 ] as const) blocked.addSubnet(net, bits, "ipv4");
+// 6to4 (2002::/16) and Teredo (2001::/32) can carry any IPv4 address, private ones included.
 for (const [net, bits] of [
-  ["::", 127], ["fc00::", 7], ["fe80::", 10], ["ff00::", 8], ["64:ff9b::", 96], ["2001:db8::", 32],
+  ["::", 127], ["100::", 64], ["2001::", 32], ["2001:db8::", 32], ["2002::", 16],
+  ["64:ff9b::", 96], ["64:ff9b:1::", 48], ["fc00::", 7], ["fe80::", 10], ["ff00::", 8],
 ] as const) blocked.addSubnet(net, bits, "ipv6");
 
 export function isPublicAddress(address: string): boolean {
@@ -36,33 +39,40 @@ export function isPublicAddress(address: string): boolean {
 }
 
 const MAX_BYTES = 64 * 1024;
+const DEADLINE_MS = 5000;
 
 /**
- * The default fetcher: HTTPS only, no redirects, public addresses only (checked on the address
- * actually connected to), 5 seconds and 64 KB at most.
+ * The default fetcher: HTTPS on port 443 only, no redirects, public addresses only (checked on the
+ * address actually connected to), 5 seconds in total and 64 KB at most.
  */
 export const safeFetchJson: FetchJson = (target) =>
   new Promise((resolve, reject) => {
     const url = new URL(target);
-    if (url.protocol !== "https:" || isIP(url.hostname.replace(/^\[|\]$/g, ""))) {
-      return reject(new Error("only https URLs with a host name"));
+    if (url.protocol !== "https:" || url.port !== "" || isIP(url.hostname.replace(/^\[|\]$/g, ""))) {
+      return reject(new Error("only https URLs with a host name and the default port"));
     }
+    // A slow server can't hold the request open by sending a byte at a time.
+    const deadline = setTimeout(() => req.destroy(new Error("timed out")), DEADLINE_MS);
     const req = httpsRequest(
       url,
       {
         method: "GET",
         headers: { accept: "application/json" },
         timeout: 5000,
+        // Node may ask for every address (to try IPv4 and IPv6). Each one must be public.
         lookup(hostname, options, callback) {
-          dnsLookup(hostname, { ...options, all: false }, (error, address, family) => {
-            if (!error && !isPublicAddress(address as string)) {
+          dnsLookup(hostname, { ...options, all: true }, (error, found) => {
+            if (error) return callback(error, "", 4);
+            if (!found.length || found.some((a) => !isPublicAddress(a.address))) {
               return callback(new Error("refusing a private address"), "", 4);
             }
-            callback(error, address as string, family as number);
+            if (options.all) return (callback as unknown as (e: null, a: typeof found) => void)(null, found);
+            callback(null, found[0]!.address, found[0]!.family);
           });
         },
       },
       (res) => {
+        res.on("error", reject);
         if (res.statusCode !== 200) {
           res.resume();
           return reject(new Error(`status ${res.statusCode}`));
@@ -86,6 +96,7 @@ export const safeFetchJson: FetchJson = (target) =>
       },
     );
     req.on("timeout", () => req.destroy(new Error("timed out")));
+    req.on("close", () => clearTimeout(deadline));
     req.on("error", reject);
     req.end();
   });
@@ -167,7 +178,7 @@ export interface ClientInfo {
 /** Fetch and check a Client ID Metadata Document. Throws on anything off. */
 export async function resolveClientMetadata(clientId: string, fetchJson: FetchJson): Promise<ClientInfo> {
   if (!isClientIdUrl(clientId)) throw new Error("client_id is not a valid metadata URL");
-  const doc = (await fetchJson(clientId)) as Record<string, unknown> | null;
+  const doc = (await fetchOrFail(fetchJson, clientId, "metadata")) as Record<string, unknown> | null;
   if (!doc || typeof doc !== "object" || Array.isArray(doc)) throw new Error("metadata is not an object");
   if (doc.client_id !== clientId) throw new Error("metadata client_id does not match its URL");
   if ("client_secret" in doc || "client_secret_expires_at" in doc) throw new Error("metadata holds a secret");
@@ -194,6 +205,15 @@ export async function resolveClientMetadata(clientId: string, fetchJson: FetchJs
   return info;
 }
 
+/** The fetch error itself stays here: it could tell a caller about networks it can't see. */
+async function fetchOrFail(fetchJson: FetchJson, url: string, what: string): Promise<unknown> {
+  try {
+    return await fetchJson(url);
+  } catch {
+    throw new Error(`could not fetch the ${what} document`);
+  }
+}
+
 function sameHttpsHost(a: string, b: string): boolean {
   try {
     const x = new URL(a);
@@ -204,7 +224,7 @@ function sameHttpsHost(a: string, b: string): boolean {
 }
 
 async function clientKeys(client: ClientInfo, fetchJson: FetchJson) {
-  const set = client.jwks ?? (client.jwksUri ? ((await fetchJson(client.jwksUri)) as JSONWebKeySet) : null);
+  const set = client.jwks ?? (client.jwksUri ? ((await fetchOrFail(fetchJson, client.jwksUri, "jwks")) as JSONWebKeySet) : null);
   if (!set || !Array.isArray(set.keys)) throw new Error("no client keys");
   // Public keys only.
   if (set.keys.some((k) => "d" in k || k.kty === "oct")) throw new Error("client keys must be public");
@@ -302,6 +322,7 @@ export async function verifyPoppySession(
       requiredClaims: ["iat", "exp", "jti", "cnf"],
       currentDate: new Date(now),
     });
+    if (payload.iat! > now / 1000 + 60) throw new Error("delegation iat is in the future");
     if (payload.exp! - payload.iat! > 24 * 3600) throw new Error("delegation lasts over 24 hours");
     cnf = (payload.cnf as { jwk?: JWK } | undefined)?.jwk as JWK;
     if (!cnf || cnf.kty !== "EC" || cnf.crv !== "P-256" || "d" in cnf) throw new Error("cnf.jwk must be a P-256 public key");

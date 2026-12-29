@@ -79,7 +79,10 @@ test("MCP OAuth: the SDK's client registers and reaches the consent page", async
   assert.equal(toConsent.status, 302);
   const consent = new URL(toConsent.headers.get("location")!);
   assert.equal(consent.pathname, "/consent");
-  const page = await (await fetch(consent)).text();
+  const response = await fetch(consent);
+  assert.equal(response.headers.get("x-frame-options"), "DENY", "the consent page can't be framed");
+  assert.match(response.headers.get("content-security-policy") ?? "", /frame-ancestors 'none'/);
+  const page = await response.text();
   assert.match(page, /Continue as demo human/, "a person must sign in before approving");
   server.kill();
   await new Promise((r) => server.once("exit", r));

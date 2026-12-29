@@ -74,6 +74,8 @@ export interface CanteConfig {
     registrationsPerClientPerHour?: number;
     tokensPerAccountPerHour?: number;
     requestsPerAccountPerMinute?: number;
+    /** Client metadata and key documents fetched (cache misses), across all callers. */
+    metadataFetchesPerHour?: number;
   };
   /**
    * A rate-limit signal such as a client IP, taken from a header your own proxy sets.
@@ -168,13 +170,19 @@ export function createCante(config: CanteConfig) {
     registrationsPerClientPerHour: 5,
     tokensPerAccountPerHour: 20,
     requestsPerAccountPerMinute: 60,
+    metadataFetchesPerHour: 1000,
     ...config.limits,
   };
   const { oauth } = config;
   const oauthTtl = oauth?.accountTtlSeconds ?? claimedTtl;
   const dynamicRegistration = Boolean(oauth) && oauth?.dynamicRegistration !== false;
   const oauthScopes: Record<string, string> = { ...config.scopes, ...claim?.scopes };
-  const fetchJson = cachedFetch(config.fetchJson ?? safeFetchJson, now);
+  // Anyone can name a new client_id URL, so outgoing fetches get a global cap of their own.
+  const fetchJson = cachedFetch(async (target) => {
+    const quota = { key: "fetch:global", max: limits.metadataFetchesPerHour, windowSeconds: 3600 };
+    if (!(await store.consume([quota], now()))) throw new Error("too many metadata fetches");
+    return (config.fetchJson ?? safeFetchJson)(target);
+  }, now);
 
   const paths = {
     resourceMetadata: "/.well-known/oauth-protected-resource",

@@ -90,10 +90,13 @@ it returns. Show `clientHost` as the name to trust: `clientName` is chosen by th
 `localRedirect` is true, warn that a program on the person's computer gets the answer. The code never
 holds the person's ID.
 
-Fetching documents an agent points at is a server-side request. The default fetcher only does https,
-follows no redirects, refuses private, loopback and link-local addresses (checked on the address it
-connects to, so DNS rebinding doesn't get around it), stops at 5 seconds and 64 KB, and caches for 5
-minutes. `/oauth2/authorize` is rate limited globally and per `clientKey`.
+Fetching documents an agent points at is a server-side request. The default fetcher only does https
+on port 443, follows no redirects, refuses private, loopback, link-local and tunnelled (6to4, Teredo)
+addresses (checked on every address it may connect to, so DNS rebinding doesn't get around it), stops
+at 5 seconds in total and 64 KB, and caches for 5 minutes. Fetches that miss the cache have a global
+cap (`limits.metadataFetchesPerHour`, 1000 by default). Fetch errors are not passed back to the
+caller, so they can't be used to map networks. `/oauth2/authorize` is rate limited globally and per
+`clientKey`.
 
 Tested with the official MCP TypeScript SDK 1.32.3 client (`auth()`), both with a metadata document and
 with registration, in unit tests. Against the running demo, the same SDK registers and reaches the
@@ -140,6 +143,9 @@ conversations, browser join and DPoP.
 | Malicious discovery documents | The client refuses other origins and redirects |
 | Server-side request forgery through `client_id` or `jwks_uri` | https only, no redirects, public addresses only, size and time limits |
 | A stolen authorization code | PKCE S256, 60-second single-use codes, exact redirect match |
+| Using Cante to flood other servers | Global cap on metadata fetches, 5-minute cache |
+| Long-lived Poppy delegations | At most 24 hours, and `iat` can't be in the future |
+| Clickjacking the approval pages | The demo sends `X-Frame-Options: DENY` and `frame-ancestors 'none'`; your pages must too |
 | Large payloads | 8 KiB limit on OAuth routes |
 | Database failure | The Supabase store throws, so requests fail closed |
 
@@ -157,6 +163,13 @@ conversations, browser join and DPoP.
   The consent page shows the client's real host and warns about loopback redirects; it cannot prevent
   a person from approving.
 - A loopback redirect can be answered by any program on the person's computer.
+- A client registered at `/oauth2/register` can't be revoked on its own: its `client_id` is signed,
+  not stored. Turn registration off or change `secret` to end them all.
+- Reusing a refresh token fails, but doesn't end the other tokens of that account.
+- An approved OAuth request makes an account at once, even if the client never redeems its code.
+  It shows in `listAgents` and expires with the account.
+- The demo's anyone-can-log-in page turns on when the app's origin is localhost and it isn't on
+  Vercel. Set `APP_ORIGIN` on any other host.
 - `postgresStore` assumes a server-side connection that owns the tables or is `service_role`.
 - Demo previews use local memory or an optional app-owned Postgres table; the hosted demo requires shared storage for the demonstration. Guest fixture previews expire after 24 hours.
 

@@ -131,6 +131,15 @@ test("hand-made sessions: no delegation, a stale iat, or a forged kid are refuse
   assert.equal((await check(await session({ iat: now - 300 }, { kid })))?.ok, false, "iat must be recent");
   assert.equal((await check(await session({ aud: "https://other.example" }, { kid })))?.ok, false, "aud must be exact");
   assert.equal((await check(await session({}, { kid, poppy_dlg: undefined })))?.ok, false, "a session needs a delegation");
+  const future = await new SignJWT({ cnf: { jwk: cnf } })
+    .setProtectedHeader({ alg: "ES256", typ: "poppy-delegation+jwt", kid: "agent-key" })
+    .setIssuer(clientId).setIssuedAt(now + 365 * 86400).setExpirationTime(now + 365 * 86400 + 3600).setJti("d2")
+    .sign(clientKey);
+  assert.equal(
+    (await check(await session({}, { kid, poppy_dlg: future })))?.ok,
+    false,
+    "a delegation dated in the future would outlive the 24-hour limit",
+  );
   const token = "cante_at_x";
   const ath = createHash("sha256").update(token).digest("base64url");
   const withToken = await cante.poppySession(

@@ -22,19 +22,23 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      # Pinned to commits, so a moved tag can't change what runs next to the npm token.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: pnpm
           registry-url: https://registry.npmjs.org
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
+      # Builds dist/ too, so publishing below runs no package scripts while the token is set.
       - run: pnpm test
       # pnpm skips private packages (the demo) and versions already on npm.
       - name: Publish
-        run: pnpm -r publish --access public --no-git-checks ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: pnpm -r --filter "./packages/*" publish --access public --no-git-checks --ignore-scripts ${{ inputs.dry_run && '--dry-run' || '' }}
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: "true"

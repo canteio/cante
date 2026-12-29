@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
-import { createServer } from "node:https";
 import { test } from "node:test";
 import { SignJWT, exportJWK, generateKeyPair } from "jose";
 import { createCante, isPublicAddress, memoryStore, safeFetchJson, type CanteConfig } from "@canteio/core";
@@ -272,10 +271,39 @@ test("the default fetcher refuses private addresses and plain http", async () =>
 
   await assert.rejects(safeFetchJson("http://example.com/c.json"), /https/);
   await assert.rejects(safeFetchJson("https://127.0.0.1/c.json"), /host name/);
+  // Only the default port, so a client_id can't point the server at another service's port.
+  await assert.rejects(safeFetchJson("https://example.com:6379/c.json"), /default port/);
   // localhost resolves to a loopback address: refused before connecting.
-  const server = createServer((_, res) => res.end("{}")).listen(0, "127.0.0.1");
-  await new Promise((r) => server.once("listening", r));
-  const { port } = server.address() as { port: number };
-  await assert.rejects(safeFetchJson(`https://localhost:${port}/c.json`), /private address/);
-  server.close();
+  await assert.rejects(safeFetchJson("https://localhost/c.json"), /private address/);
+  // 6to4 and Teredo can wrap a private IPv4 address.
+  for (const address of ["2002:7f00:1::", "2001:0:4136::1", "::ffff:a00:1", "198.51.100.7"]) {
+    assert.equal(isPublicAddress(address), false, address);
+  }
+});
+
+test("fetch errors stay on the server, and outgoing fetches have a global cap", async () => {
+  const { cante } = setup({}, {
+    fetchJson: async () => {
+      throw new Error("connect ECONNREFUSED 10.0.0.5:443");
+    },
+  });
+  const { challenge } = pkce();
+  const failed = await startAuthorization(cante, { code_challenge: challenge });
+  assert.equal(failed.status, 400);
+  const text = await failed.text();
+  assert.doesNotMatch(text, /10\.0\.0\.5|ECONNREFUSED/);
+  assert.match(text, /could not fetch the metadata document/);
+
+  const capped = setup(
+    { [clientId]: metadata(), "https://other.example.net/c.json": metadata({ client_id: "https://other.example.net/c.json" }) },
+    { limits: { metadataFetchesPerHour: 1 } },
+  );
+  assert.notEqual((await startAuthorization(capped.cante, { code_challenge: challenge })).status, 400);
+  const second = await startAuthorization(capped.cante, {
+    code_challenge: challenge,
+    client_id: "https://other.example.net/c.json",
+    redirect_uri: redirectUri,
+  });
+  assert.equal(second.status, 400);
+  assert.deepEqual(capped.fetched, [clientId], "the second client was never fetched");
 });

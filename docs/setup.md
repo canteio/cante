@@ -128,7 +128,9 @@ OAuth (authorization code with PKCE, Client ID Metadata Documents, or legacy reg
 2. On Approve or Decline, from a CSRF-protected form, call
    `cante.decideAuthorization(request, userId, approve)` and redirect the browser to the URL it returns.
 
-See `examples/nextjs-demo/app/consent`. Older clients without a metadata document use
+Send `X-Frame-Options: DENY` (or `Content-Security-Policy: frame-ancestors 'none'`) on this page and
+the approval page, so no other site can frame them and trick a click (the demo's `next.config.ts`
+does). See `examples/nextjs-demo/app/consent`. Older clients without a metadata document use
 `/oauth2/register`; set `dynamicRegistration: false` to turn that off.
 
 ## 9. Optional: Poppy
