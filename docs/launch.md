@@ -5,16 +5,15 @@ so nothing in this list has been done for you.
 
 ## 1. Publish to npm
 
-The packages are `@canteio/core`, `@canteio/nextjs` and `@canteio/supabase` (the `@cante` scope was
-taken). The `canteio` org is on npm and the `NPM_TOKEN` secret is saved in the repo's Actions secrets.
+Done on Dec 29, 2026: `@canteio/core`, `@canteio/nextjs` and `@canteio/supabase` 0.1.0 are on npm
+with provenance (the `@cante` scope was taken). `NPM_TOKEN` is a granular token with read and write
+on all packages, saved in the repo's Actions secrets.
 
 1. On GitHub, open **Actions**, then **Publish to npm**, then **Run workflow**. Leave **dry run**
    ticked the first time and read the list of files in the log.
 2. Run it again with dry run unticked. It runs the type check and tests first, publishes with npm
    provenance, and skips any version that's already on npm. pnpm turns `workspace:*` into the real
    version.
-3. Then change the site's "aren't on npm yet" line and step 2 of `docs/setup.md` to a plain
-   `npm install`.
 
 To ship a new version, bump `version` in all three `package.json` files and run it again.
 

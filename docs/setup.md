@@ -19,19 +19,8 @@ read-only thing. Never expose admin routes or another user's data.
 
 ## 2. Install
 
-Once the packages are on npm:
-
 ```sh
 npm install @canteio/core @canteio/nextjs
-```
-
-Until then, build them from source and install the tarballs in one command:
-
-```sh
-git clone https://github.com/canteio/cante && cd cante
-pnpm install --frozen-lockfile && pnpm build
-pnpm --filter "./packages/*" pack --pack-destination ../cante-packages
-cd <their app> && npm install ../cante-packages/canteio-core-*.tgz ../cante-packages/canteio-nextjs-*.tgz
 ```
 
 ## 3. Create one Cante instance

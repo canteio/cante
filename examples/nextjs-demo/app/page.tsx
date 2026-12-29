@@ -87,8 +87,8 @@ export default function Home() {
           <p>Paste this into your coding agent, like Claude Code or Cursor:</p>
           <CopyPrompt prompt={installPrompt} />
           <p className="muted">
-            Your agent follows <a href={`${repo}/blob/main/docs/setup.md`}>the setup guide</a>. The packages
-            aren&apos;t on npm yet, so for now it installs them from GitHub.
+            Your agent follows <a href={`${repo}/blob/main/docs/setup.md`}>the setup guide</a> and installs{" "}
+            <a href="https://www.npmjs.com/package/@canteio/core">@canteio/core</a> from npm.
           </p>
         </section>
 
