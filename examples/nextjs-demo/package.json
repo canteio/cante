@@ -1,0 +1,30 @@
+{
+  "name": "nextjs-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "vercel-build": "pnpm --filter \"nextjs-demo^...\" build && next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@cante/core": "workspace:*",
+    "@cante/nextjs": "workspace:*",
+    "next": "^16.3.8",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^3.25.0",
+    "@cante/supabase": "workspace:*",
+    "pg": "^8.16.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/node": "^22.15.0",
+    "typescript": "^5.9.0",
+    "@descope/poppy-agent": "2.0.0",
+    "@types/pg": "^8.15.0"
+  }
+}

@@ -1,54 +1,21 @@
 {
-  "name": "cante",
-  "version": "0.1.0",
+  "name": "cante-monorepo",
   "private": true,
-  "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "db:seed": "tsx scripts/seed.ts",
-    "db:cloud:dry-run": "tsx scripts/sync-supabase.ts --dry-run",
-    "db:cloud:sync": "tsx scripts/sync-supabase.ts",
-    "db:cloud:pull": "tsx scripts/sync-supabase.ts --pull-inputs",
-    "db:cloud:verify": "tsx scripts/sync-supabase.ts --verify",
-    "check": "tsx scripts/run-check.ts",
-    "test": "node --import tsx --import ./lib/test-support/supabase-test-loader.mjs --test lib/**/*.test.ts pipelines/import-manifest/**/*.test.ts",
-    "check:scheduled": "tsx scripts/scheduled-check.ts",
-    "tariff:recalculate": "tsx scripts/recalculate-tariff-impacts.ts",
-    "imports:validate": "node --import tsx scripts/validate-import-shipments.ts",
-    "imports:refresh": "node --import tsx scripts/refresh-import-monitor.ts",
-    "hts:check-revision": "node --import tsx scripts/check-hts-revision.ts",
-    "test:demo": "node --import tsx --test scripts/test-equipment-demo.test.ts",
-    "test:live-check": "node --import tsx --test scripts/test-live-tariff-check.test.ts",
-    "verify:live-check": "node --import tsx scripts/verify-live-tariff-check.ts",
-    "test:history": "node --import tsx --test scripts/test-historical-rules.test.ts scripts/test-check-archive.test.ts",
-    "verify:history": "node --import tsx scripts/verify-historical-rules.ts",
-    "test:archive": "node --import tsx --test scripts/test-check-archive.test.ts scripts/test-live-tariff-check.test.ts",
-    "test:remedies": "node --import tsx --test scripts/test-remedy-refresh.test.ts",
-    "verify:remedies": "node --import tsx scripts/verify-remedy-refresh.ts"
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
   },
-  "dependencies": {
-    "@supabase/ssr": "^0.12.4",
-    "@supabase/supabase-js": "^2.112.3",
-    "@vercel/analytics": "^2.0.1",
-    "cheerio": "^1.0.0",
-    "drizzle-orm": "^0.45.3",
-    "fflate": "^0.8.3",
-    "lucide-react": "^1.31.0",
-    "next": "^16.3.6",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "react-markdown": "^10.1.0",
-    "remark-gfm": "^4.0.1",
-    "unpdf": "^1.8.1",
-    "zod": "^3.24.1"
+  "scripts": {
+    "build": "pnpm --filter \"./packages/*\" build",
+    "typecheck": "pnpm build && pnpm -r typecheck",
+    "test": "pnpm build && node --import tsx --test packages/*/test/*.test.ts",
+    "test:sql": "pnpm build && packages/supabase/test/sql.sh",
+    "test:e2e": "pnpm build && pnpm --filter nextjs-demo build && node --import tsx --test --test-concurrency=1 tests/e2e/*.test.ts",
+    "demo": "pnpm build && pnpm --filter nextjs-demo dev"
   },
   "devDependencies": {
-    "@types/node": "^22.10.7",
-    "@types/react": "^19.0.7",
-    "@types/react-dom": "^19.0.3",
-    "supabase": "^2.118.0",
-    "tsx": "^4.19.2",
-    "typescript": "^5.7.3"
+    "@types/node": "^22.15.0",
+    "tsx": "^4.23.0",
+    "typescript": "^5.9.0"
   }
 }

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cante: sign in with your AI agent</title>
+  <meta name="description" content="Open-source sign-in for AI agents. Your users paste one prompt and their agent gets its own account.">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <a class="logo" href="/">cante</a>
+    <nav>
+      <a href="https://github.com/canteio/cante">GitHub</a>
+      <a href="https://github.com/canteio/cante/tree/main/docs">Docs</a>
+      <a class="button" href="/login">Log in</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>Let AI agents sign up for your app.</h1>
+    <p class="lead">
+      Cante adds a "Log in with AI agent" button to your app. Your user copies one prompt, pastes it
+      into their agent, and the agent makes its own limited account. When it needs more, the person
+      approves it with a 6-digit code.
+    </p>
+    <p><a class="button big" href="/login">Try it</a></p>
+
+    <ul class="points">
+      <li><b>Open source.</b> Runs inside your app. No Cante account, no hosted service.</li>
+      <li><b>Built on auth.md.</b> The open protocol agents already read, plus standard OAuth.</li>
+      <li><b>Safe by default.</b> Limited scopes, rate limits and a person in the loop.</li>
+    </ul>
+  </main>
+
+  <footer>
+    <p>Paste this to your AI agent:</p>
+    <div class="prompt">
+      <code data-prompt></code>
+      <button data-copy>Copy</button>
+    </div>
+  </footer>
+
+  <script src="/prompt.js"></script>
+</body>
+</html>
