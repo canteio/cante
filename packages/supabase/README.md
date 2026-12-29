@@ -1,7 +1,7 @@
 # @canteio/supabase
 
 Postgres store for [Cante](https://github.com/canteio/cante), for apps that run on more than one
-server. Works with Supabase, Neon and plain Postgres. Run `sql/001_cante.sql` once, then:
+server. Works with Supabase, Neon and plain Postgres. Run the files in `sql/` in order, then:
 
 ```ts
 import { postgresStore } from "@canteio/supabase";

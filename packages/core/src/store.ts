@@ -10,6 +10,8 @@ export interface Account {
   codeHash: string | null;
   codeExpiresAt: number | null;
   deniedAt: number | null;
+  /** The OAuth client a person approved, for accounts made by the authorization code flow. */
+  clientId?: string | null;
 }
 
 export interface TokenRecord {

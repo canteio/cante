@@ -78,6 +78,7 @@ Paths:
 - `/oauth2/revoke`
 - `/.well-known/poppy.json` only if you pass `apis`
 - `/agent/identity/claim` only if you set up approval (step 7)
+- `/oauth2/authorize` and `/oauth2/register` only if you set up MCP sign-in (step 8)
 
 ## 5. Protect the features agents may use
 
@@ -101,7 +102,7 @@ Anything that costs money (AI generation, email, storage) also needs a global ca
 ask the person which database to use:
 
 - **Postgres (Supabase, Neon, RDS and others):** install `@canteio/supabase` and `pg`, run
-  `packages/supabase/sql/001_cante.sql` once, then `store: postgresStore(pool)` with a server-only
+  the files in `packages/supabase/sql/` in order, then `store: postgresStore(pool)` with a server-only
   connection string. On Supabase also pass its CA certificate.
 - **Another database:** implement the `Store` interface in `@canteio/core`. Its `consume` must be
   atomic across servers, and every method must throw when the database fails.
@@ -114,7 +115,34 @@ for the 6-digit code and calls `cante.lookupClaim(code, userId)` then
 `cante.decideClaim(code, userId, approve)` from a CSRF-protected form. Never put the code in a
 link. See `examples/nextjs-demo/app/claim` for a working page.
 
-## 8. Check it works
+## 8. Optional: let MCP clients sign in for a person
+
+Only add this if the app has a real login. MCP clients such as coding assistants then sign in with
+OAuth (authorization code with PKCE, Client ID Metadata Documents, or legacy registration). Set
+`oauth: { consentPath: "/consent" }` in step 3, add the two routes from step 4, and build a page at
+`consentPath` that only signed-in users can reach:
+
+1. Read `request` from the query and call `cante.lookupAuthorization(request, userId)`. Show
+   `clientHost` in bold as who is asking (`clientName` is the client's own claim), the `scopes`,
+   `redirectHost`, and a warning when `localRedirect` is true.
+2. On Approve or Decline, from a CSRF-protected form, call
+   `cante.decideAuthorization(request, userId, approve)` and redirect the browser to the URL it returns.
+
+See `examples/nextjs-demo/app/consent`. Older clients without a metadata document use
+`/oauth2/register`; set `dynamicRegistration: false` to turn that off.
+
+## 9. Optional: Poppy
+
+Pass `apis` and add `/.well-known/poppy.json` (step 4). If a route uses who the Poppy user is, check
+the session first:
+
+```ts
+const poppy = await cante.poppySession(request);
+if (poppy && !poppy.ok) return poppy.response;
+// poppy?.session.sub tells this agent's users apart. Null means no Poppy header was sent.
+```
+
+## 10. Check it works
 
 Run the app, then from the Cante repo:
 

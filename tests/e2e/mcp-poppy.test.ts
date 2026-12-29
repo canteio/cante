@@ -57,6 +57,34 @@ test("MCP: signed out sees product info; an agent account unlocks its own sandbo
   await new Promise((r) => server.once("exit", r));
 });
 
+test("MCP OAuth: the SDK's client registers and reaches the consent page", async () => {
+  await start(local);
+  const { auth } = await load("@modelcontextprotocol/sdk/dist/esm/client/auth.js");
+  let saved: any;
+  let redirected: URL | null = null;
+  const provider = {
+    redirectUrl: "http://127.0.0.1:4545/callback",
+    clientMetadata: { client_name: "e2e", redirect_uris: ["http://127.0.0.1:4545/callback"], token_endpoint_auth_method: "none" },
+    clientInformation: () => saved,
+    saveClientInformation: (info: any) => void (saved = info),
+    tokens: () => undefined,
+    saveTokens: () => {},
+    redirectToAuthorization: (url: URL) => void (redirected = url),
+    saveCodeVerifier: () => {},
+    codeVerifier: () => "",
+  };
+  assert.equal(await auth(provider, { serverUrl: `${local}/mcp` }), "REDIRECT");
+  assert.match(saved.client_id, /^cante_dcr_/);
+  const toConsent = await fetch(redirected!, { redirect: "manual" });
+  assert.equal(toConsent.status, 302);
+  const consent = new URL(toConsent.headers.get("location")!);
+  assert.equal(consent.pathname, "/consent");
+  const page = await (await fetch(consent)).text();
+  assert.match(page, /Continue as demo human/, "a person must sign in before approving");
+  server.kill();
+  await new Promise((r) => server.once("exit", r));
+});
+
 test("Poppy: an independent SDK discovers the demo and calls its MCP server signed out", async () => {
   const origin = "https://shop.example.com";
   await start(origin);

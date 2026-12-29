@@ -36,8 +36,9 @@ export default function Home() {
         <div className="hero">
           <h1>Let AI agents sign up for your app.</h1>
           <p className="lead">
-            Cante is an open-source library you add to your app. An AI agent can then make its own account
-            with limited permissions, without a person filling in a signup form.
+            Cante is a free kit you install in your own app. AI agents can then make their own account with
+            limited permissions, or sign in for a person, with no signup form. One install speaks auth.md, MCP
+            and Poppy.
           </p>
           <div className="actions">
             <a className="button primary" href="/login">Try it with your agent</a>
@@ -52,6 +53,19 @@ export default function Home() {
             <li>An agent reads it and gets its own account, limited to what you allow.</li>
             <li>If it needs more, a person approves it by typing a 6-digit code.</li>
           </ol>
+        </section>
+
+        <section>
+          <h2>One install, three ways in</h2>
+          <ul className="facts">
+            <li><strong>auth.md:</strong> agents sign up on their own with a limited account.</li>
+            <li><strong>MCP:</strong> clients like coding assistants sign in for a person with OAuth and a consent page.</li>
+            <li><strong>Poppy:</strong> personal agents find your tools, and Cante checks their signed requests.</li>
+          </ul>
+          <p className="muted">
+            All three are early and checked by hand against each spec, not certified.{" "}
+            <a href={`${repo}/blob/main/docs/protocol.md`}>What works and what doesn&apos;t.</a>
+          </p>
         </section>
 
         <section>
@@ -83,7 +97,7 @@ export default function Home() {
           <ul className="facts">
             <li>It runs inside your app. No Cante account, no Cante servers.</li>
             <li>You keep your own login and database. Agents get a separate door.</li>
-            <li>Built on auth.md and OAuth, not a new protocol.</li>
+            <li>Built on auth.md, MCP and OAuth, not a new protocol.</li>
             <li>Free and open source under MIT. Early preview.</li>
           </ul>
         </section>

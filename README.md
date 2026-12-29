@@ -8,14 +8,19 @@ Think **Sign in with AI Agent**, with an equally important machine-to-machine pa
 
 > The human should describe the outcome they want. The agent should handle the administrative work. The developer should integrate Cante once.
 
-**Status:** Early, unreleased rebuild. Anonymous agent registration, tokens, scopes and quotas work
-against the demo app in this repository, which also has a login page with
-**Sign in with AI Agent**, `llms.txt`, an MCP server, Poppy discovery (discovery only) and an approval page
-at `/claim` where a person links an agent to themselves. Set `DATABASE_URL` and `CANTE_SECRET` after applying
-`packages/supabase/sql/001_cante.sql` to keep accounts in Supabase or Postgres. Nothing is published to npm, no real AI agent host has been
-tested yet, and the protocol is **experimental**: it has not been checked against the current auth.md
-specification. See [protocol and threat model](docs/protocol.md). Sections below describe the target;
-where they differ from the code, the code and that document are accurate.
+**Free, self-hosted, one install.** Cante speaks three things from inside your own app:
+
+- **auth.md:** an agent makes its own limited account, and a person can approve it with a 6-digit code.
+- **MCP authorization:** MCP clients sign in for a person with OAuth, PKCE and Client ID Metadata
+  Documents, through a consent page you own. Legacy dynamic registration still works.
+- **Poppy:** `poppy.json` discovery, and checks for signed `Poppy-Session` requests.
+
+**Status:** Early and unreleased. All three are **experimental**: checked by hand against each spec
+and tested with the official MCP SDK and the Poppy SDK, not certified, and no real AI agent host has
+been tested yet. Nothing is published to npm. To keep accounts in Supabase or Postgres, apply the files
+in `packages/supabase/sql/` in order and set `DATABASE_URL` and `CANTE_SECRET`. See
+[protocol and threat model](docs/protocol.md) for exactly what works. Sections below describe the
+target; where they differ from the code, the code and that document are accurate.
 
 ## Try it
 

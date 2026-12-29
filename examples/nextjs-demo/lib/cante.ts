@@ -62,6 +62,8 @@ function build(): Cante {
         verificationPath: "/claim",
         scopes: { "owner:read": "See who approved you, and get a larger preview quota." },
       },
+      // MCP clients sign in here with OAuth; a person approves them at /consent.
+      oauth: { consentPath: "/consent" },
     } : {}),
     serviceName: "Cante demo",
     accountTtlSeconds: 24 * 3600,

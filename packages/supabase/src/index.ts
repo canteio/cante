@@ -14,6 +14,7 @@ const columns = {
   codeHash: "code_hash",
   codeExpiresAt: "code_expires_at",
   deniedAt: "denied_at",
+  clientId: "client_id",
 } as const;
 type Field = keyof typeof columns;
 const times = new Set<Field>(["createdAt", "expiresAt", "revokedAt", "codeExpiresAt", "deniedAt"]);
@@ -25,14 +26,14 @@ function toAccount(row: any): Account {
   const account: Record<string, unknown> = { id: row.id };
   for (const [field, column] of Object.entries(columns)) {
     const value = row[column];
-    account[field] = value instanceof Date ? value.getTime() : value;
+    account[field] = value instanceof Date ? value.getTime() : (value ?? null);
   }
   return account as unknown as Account;
 }
 
 /**
  * Durable store for Supabase or any Postgres, over a server-side connection string.
- * Apply sql/001_cante.sql first. A failed query throws, so requests fail closed.
+ * Apply the files in sql/ in order first. A failed query throws, so requests fail closed.
  */
 export function postgresStore(db: Queryable): Store {
   const fields = Object.keys(columns) as Field[];
@@ -41,7 +42,7 @@ export function postgresStore(db: Queryable): Store {
       await db.query(
         `insert into public.cante_accounts (id, ${fields.map((f) => columns[f]).join(", ")})
          values ($1, ${fields.map((_, i) => `$${i + 2}`).join(", ")})`,
-        [a.id, ...fields.map((f) => toDb(f, a[f]))],
+        [a.id, ...fields.map((f) => toDb(f, a[f] ?? null))],
       );
     },
     async getAccount(id) {

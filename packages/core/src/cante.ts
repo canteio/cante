@@ -1,5 +1,19 @@
 import { createHash, randomBytes, randomInt, randomUUID } from "node:crypto";
 import { SignJWT, jwtVerify } from "jose";
+import {
+  PoppyError,
+  cachedFetch,
+  isAllowedRedirect,
+  isClientIdUrl,
+  redirectMatches,
+  resolveClientMetadata,
+  safeFetchJson,
+  verifyClientAssertion,
+  verifyPoppySession,
+  type ClientInfo,
+  type FetchJson,
+  type PoppySession,
+} from "./clients.js";
 import type { Account, Limit, Store } from "./store.js";
 
 export const JWT_BEARER_GRANT = "urn:ietf:params:oauth:grant-type:jwt-bearer";
@@ -8,6 +22,12 @@ const MAX_BODY_BYTES = 8 * 1024;
 export const CLAIM_GRANT = "urn:workos:agent-auth:grant-type:claim";
 const CODE_TTL_SECONDS = 10 * 60;
 const POLL_SECONDS = 5;
+const CLIENT_ASSERTION_TYPE = "urn:ietf:params:oauth:client-assertion-type:jwt-bearer";
+const DCR_PREFIX = "cante_dcr_";
+const CLIENT_TYP = "cante-client+jwt";
+const REQUEST_TYP = "cante-authz+jwt";
+const CODE_TYP = "cante-code+jwt";
+const AUTH_CODE_SECONDS = 60;
 
 export interface CanteConfig {
   /** Public origin of your app, e.g. "https://app.example.com". http is allowed for localhost only. */
@@ -29,6 +49,20 @@ export interface CanteConfig {
     scopes: Record<string, string>;
     accountTtlSeconds?: number;
   };
+  /**
+   * Experimental. OAuth authorization code with PKCE, for MCP clients and other OAuth clients that
+   * identify with a Client ID Metadata Document (or, for older clients, RFC 7591 registration).
+   * A signed-in person approves each client on your page at `consentPath`, which calls
+   * `lookupAuthorization` and `decideAuthorization`. Clients may ask for `scopes` and `claim.scopes`.
+   */
+  oauth?: {
+    consentPath: string;
+    /** RFC 7591 registration for clients without a metadata document. MCP deprecates it. Default true. */
+    dynamicRegistration?: boolean;
+    accountTtlSeconds?: number;
+  };
+  /** Fetches client metadata and keys. The default refuses redirects and private addresses. */
+  fetchJson?: FetchJson;
   /** MCP servers and OpenAPI documents to list in llms.txt and poppy.json. */
   apis?: { type: "mcp" | "openapi"; path: string; description: string }[];
   accountTtlSeconds?: number;
@@ -57,6 +91,7 @@ export type CanteEvent = {
     | "account.claimed"
     | "account.revoked"
     | "claim.denied"
+    | "client.approved"
     | "token.issued"
     | "token.revoked";
   accountId: string;
@@ -70,6 +105,9 @@ export interface Agent {
 }
 
 export type AuthResult = { ok: true; agent: Agent } | { ok: false; response: Response };
+
+export type PoppyResult = { ok: true; session: PoppySession } | { ok: false; response: Response };
+export type { PoppySession };
 
 export type Cante = ReturnType<typeof createCante>;
 
@@ -132,6 +170,11 @@ export function createCante(config: CanteConfig) {
     requestsPerAccountPerMinute: 60,
     ...config.limits,
   };
+  const { oauth } = config;
+  const oauthTtl = oauth?.accountTtlSeconds ?? claimedTtl;
+  const dynamicRegistration = Boolean(oauth) && oauth?.dynamicRegistration !== false;
+  const oauthScopes: Record<string, string> = { ...config.scopes, ...claim?.scopes };
+  const fetchJson = cachedFetch(config.fetchJson ?? safeFetchJson, now);
 
   const paths = {
     resourceMetadata: "/.well-known/oauth-protected-resource",
@@ -143,6 +186,8 @@ export function createCante(config: CanteConfig) {
     claim: "/agent/identity/claim",
     token: "/oauth2/token",
     revoke: "/oauth2/revoke",
+    authorize: "/oauth2/authorize",
+    register: "/oauth2/register",
   } as const;
   const url = (path: string) => origin + path;
   const challenge = (extra = "") =>
@@ -163,9 +208,23 @@ export function createCante(config: CanteConfig) {
     token_endpoint: url(paths.token),
     revocation_endpoint: url(paths.revoke),
     scopes_supported: [...new Set([...scopeNames, ...claimScopes])],
-    grant_types_supported: [JWT_BEARER_GRANT, "refresh_token", ...(claim ? [CLAIM_GRANT] : [])],
+    grant_types_supported: [
+      JWT_BEARER_GRANT,
+      "refresh_token",
+      ...(claim ? [CLAIM_GRANT] : []),
+      ...(oauth ? ["authorization_code"] : []),
+    ],
     protected_resources: [origin],
-    token_endpoint_auth_methods_supported: ["none"],
+    token_endpoint_auth_methods_supported: oauth ? ["none", "private_key_jwt"] : ["none"],
+    ...(oauth && {
+      authorization_endpoint: url(paths.authorize),
+      response_types_supported: ["code"],
+      code_challenge_methods_supported: ["S256"],
+      token_endpoint_auth_signing_alg_values_supported: ["ES256", "PS384"],
+      client_id_metadata_document_supported: true,
+      authorization_response_iss_parameter_supported: true,
+      ...(dynamicRegistration && { registration_endpoint: url(paths.register) }),
+    }),
     agent_auth: {
       skill: url(paths.authMd),
       identity_endpoint: url(paths.identity),
@@ -175,6 +234,9 @@ export function createCante(config: CanteConfig) {
   });
 
   const apis = config.apis ?? [];
+  /** RFC 8707: this origin, or one of its listed APIs. Tokens are always issued for the origin. */
+  const knownResource = (value: string) =>
+    value.replace(/\/$/, "") === origin || apis.some((a) => url(a.path) === value);
 
   const claimDocs = () =>
     !claim
@@ -201,9 +263,9 @@ ${claimScopes.map((s) => `- \`${s}\`: ${claim.scopes[s]}`).join("\n")}
 
 - [Agent registration and authentication](${url(paths.authMd)})
 ${apis.map((a) => `- [${a.type === "mcp" ? "MCP server" : "OpenAPI"}](${url(a.path)}): ${a.description}`).join("\n")}
-`;
+${oauth ? `- [OAuth sign-in for MCP clients](${url(paths.serverMetadata)}): authorization code with PKCE, a person approves. Client ID Metadata Documents supported.\n` : ""}`;
 
-  // Poppy 1.0 discovery only: no user sign-in, and Poppy-Session headers are not verified.
+  // Poppy 1.0 discovery. Sign-in is not offered over Poppy yet; poppySession() verifies sessions.
   const poppy = () => ({
     protocol_version: "1.0",
     organization: { domain: new URL(origin).host, name: config.serviceName },
@@ -296,6 +358,7 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
       codeHash: null,
       codeExpiresAt: null,
       deniedAt: null,
+      clientId: null,
     };
     await store.createAccount(account);
     const assertion = await sign(account, false);
@@ -360,12 +423,13 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
     if (!params) return oauthError("invalid_request", "body too large", 413);
     const grant = params.get("grant_type");
     if (grant === CLAIM_GRANT && claim) return claimGrant(params.get("claim_token") ?? "");
+    const resource = params.get("resource");
+    if (resource !== null && !knownResource(resource)) {
+      return oauthError("invalid_target", "unknown resource");
+    }
+    if (grant === "authorization_code" && oauth) return codeGrant(params);
     if (grant !== JWT_BEARER_GRANT && grant !== "refresh_token") {
       return oauthError("unsupported_grant_type", `use ${JWT_BEARER_GRANT} or refresh_token`);
-    }
-    const resource = params.get("resource");
-    if (resource !== null && resource.replace(/\/$/, "") !== origin) {
-      return oauthError("invalid_target", "unknown resource");
     }
 
     let subject: string | null = null;
@@ -378,6 +442,12 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
     } else {
       const record = await store.getToken(hash(params.get("refresh_token") ?? ""));
       if (record && record.audience === refreshAudience && record.expiresAt > now()) {
+        // A refresh token from the authorization code flow only works for the client it was issued to.
+        const clientId = (await store.getAccount(record.accountId))?.clientId;
+        if (clientId) {
+          const client = await authenticateClient(params, clientId);
+          if (!client.ok) return client.response;
+        }
         // The store's atomic counter makes each refresh token single use.
         const once = { key: `refresh:${record.hash}`, max: 1, windowSeconds: accountTtl };
         if (await store.consume([once], now())) {
@@ -559,7 +629,12 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
     const accounts = await store.findAccounts({ ownerId: personId });
     return accounts
       .filter((a) => a.revokedAt === null && a.expiresAt > now())
-      .map((a) => ({ accountId: a.id, createdAt: a.createdAt, expiresAt: a.expiresAt }));
+      .map((a) => ({
+        accountId: a.id,
+        createdAt: a.createdAt,
+        expiresAt: a.expiresAt,
+        clientId: a.clientId ?? null,
+      }));
   }
 
   async function revokeOwnedAgent(personId: string, accountId: string): Promise<boolean> {
@@ -589,6 +664,389 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
     return json({});
   }
 
+  // OAuth authorization code flow (experimental). Clients identify with a Client ID Metadata
+  // Document URL, or with a client_id from /oauth2/register. Nothing about a client is stored:
+  // a registered client_id, the pending request and the code are all signed by this server.
+
+  const redirectTo = (target: string, params: Record<string, string | null | undefined>) => {
+    const location = new URL(target);
+    for (const [name, value] of Object.entries(params)) {
+      if (value != null) location.searchParams.set(name, value);
+    }
+    return location.href;
+  };
+  const redirect = (location: string) =>
+    new Response(null, { status: 302, headers: { location, "cache-control": "no-store" } });
+
+  async function resolveClient(clientId: string): Promise<ClientInfo> {
+    if (!clientId.startsWith(DCR_PREFIX)) return resolveClientMetadata(clientId, fetchJson);
+    if (!dynamicRegistration) throw new Error("registration is off on this server");
+    const { payload } = await jwtVerify(clientId.slice(DCR_PREFIX.length), key, {
+      algorithms: ["HS256"],
+      typ: CLIENT_TYP,
+      issuer: origin,
+    });
+    return {
+      clientId,
+      clientName: String(payload.client_name),
+      redirectUris: payload.redirect_uris as string[],
+      authMethod: "none",
+    };
+  }
+
+  type ClientAuth = { ok: true; client: ClientInfo } | { ok: false; response: Response };
+
+  /** Public clients send their client_id; private_key_jwt clients also send a signed assertion. */
+  async function authenticateClient(params: URLSearchParams, expected: string): Promise<ClientAuth> {
+    const deny = (why: string): ClientAuth => ({ ok: false, response: oauthError("invalid_client", why, 401) });
+    const assertion = params.get("client_assertion");
+    if (params.get("client_id") === null && assertion === null) return deny("client_id is required");
+    const id = params.get("client_id") ?? expected;
+    if (id !== expected) return deny("client_id does not match");
+    let client: ClientInfo;
+    try {
+      client = await resolveClient(id);
+    } catch (error) {
+      return deny(`client_id: ${(error as Error).message}`);
+    }
+    if (client.authMethod === "none") {
+      return assertion === null ? { ok: true, client } : deny("this client is public and sends no assertion");
+    }
+    if (params.get("client_assertion_type") !== CLIENT_ASSERTION_TYPE || !assertion) {
+      return deny("this client must authenticate with private_key_jwt");
+    }
+    try {
+      const jti = await verifyClientAssertion(assertion, client, origin, fetchJson, now());
+      const once = { key: `client-jti:${hash(`${id} ${jti}`)}`, max: 1, windowSeconds: 600 };
+      if (!(await store.consume([once], now()))) return deny("client assertion already used");
+    } catch (error) {
+      return deny(`client assertion: ${(error as Error).message}`);
+    }
+    return { ok: true, client };
+  }
+
+  async function authorizeEndpoint(request: Request): Promise<Response> {
+    const query = new URL(request.url).searchParams;
+    const quota: Limit[] = [{ key: "authorize:global", max: 1000, windowSeconds: 3600 }];
+    const caller = config.clientKey?.(request);
+    if (caller) quota.push({ key: `authorize:client:${hash(caller)}`, max: 30, windowSeconds: 3600 });
+    if (!(await store.consume(quota, now()))) {
+      return oauthError("rate_limited", "too many authorization requests", 429);
+    }
+
+    // Until the redirect URI is known to be the client's, errors stay on this server.
+    let client: ClientInfo;
+    try {
+      client = await resolveClient(query.get("client_id") ?? "");
+    } catch (error) {
+      return oauthError("invalid_client", `client_id: ${(error as Error).message}`);
+    }
+    const given = query.get("redirect_uri");
+    const redirectUri = given ?? (client.redirectUris.length === 1 ? client.redirectUris[0]! : "");
+    if (!redirectMatches(client.redirectUris, redirectUri)) {
+      return oauthError("invalid_request", "redirect_uri is not registered for this client");
+    }
+    const state = query.get("state");
+    if (state && state.length > 1024) return oauthError("invalid_request", "state is too long");
+
+    const back = (error: string, description: string) =>
+      redirect(redirectTo(redirectUri, { error, error_description: description, state, iss: origin }));
+    if (query.get("response_type") !== "code") {
+      return back("unsupported_response_type", 'use response_type "code"');
+    }
+    const challenge = query.get("code_challenge") ?? "";
+    if (query.get("code_challenge_method") !== "S256" || !/^[A-Za-z0-9_-]{43}$/.test(challenge)) {
+      return back("invalid_request", "PKCE with S256 is required");
+    }
+    const resource = query.get("resource");
+    if (resource !== null && !knownResource(resource)) return back("invalid_target", "unknown resource");
+    const requested = query.get("scope")?.split(" ").filter(Boolean) ?? [];
+    if (requested.some((s) => !Object.hasOwn(oauthScopes, s))) {
+      return back("invalid_scope", "unknown scope");
+    }
+    const scopes = requested.length ? [...new Set(requested)] : scopeNames;
+
+    const ticket = await new SignJWT({
+      client_id: client.clientId,
+      client_name: client.clientName,
+      redirect_uri: redirectUri,
+      explicit: given !== null,
+      code_challenge: challenge,
+      scope: scopes.join(" "),
+      state,
+    })
+      .setProtectedHeader({ alg: "HS256", typ: REQUEST_TYP })
+      .setIssuer(origin)
+      .setAudience(url(oauth!.consentPath))
+      .setJti(randomUUID())
+      .setIssuedAt(Math.floor(now() / 1000))
+      .setExpirationTime(Math.floor(now() / 1000) + CODE_TTL_SECONDS)
+      .sign(key);
+    return redirect(redirectTo(url(oauth!.consentPath), { request: ticket }));
+  }
+
+  type Ticket = {
+    jti: string;
+    client_id: string;
+    client_name: string;
+    redirect_uri: string;
+    explicit: boolean;
+    code_challenge: string;
+    scope: string;
+    state: string | null;
+  };
+
+  async function readTicket(ticket: string): Promise<Ticket | null> {
+    if (!oauth) return null;
+    try {
+      const { payload } = await jwtVerify(ticket, key, {
+        algorithms: ["HS256"],
+        typ: REQUEST_TYP,
+        issuer: origin,
+        audience: url(oauth.consentPath),
+        requiredClaims: ["jti", "exp"],
+        currentDate: new Date(now()),
+      });
+      return payload as unknown as Ticket;
+    } catch {
+      return null;
+    }
+  }
+
+  const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+  /**
+   * What a signed-in person is asked to approve. `personId` comes from your own login.
+   * `clientName` is chosen by the client itself; show `clientHost` as the name to trust.
+   */
+  async function lookupAuthorization(ticket: string, personId: string) {
+    const quota = { key: `consent:${hash(personId)}`, max: 30, windowSeconds: 3600 };
+    const pending = await readTicket(ticket);
+    if (!pending || !(await store.consume([quota], now()))) return null;
+    const target = new URL(pending.redirect_uri);
+    return {
+      clientId: pending.client_id,
+      clientName: pending.client_name,
+      /** Null for a client registered with /oauth2/register, which proves no domain. */
+      clientHost: pending.client_id.startsWith(DCR_PREFIX) ? null : new URL(pending.client_id).host,
+      redirectHost: target.host,
+      /** The code goes to a program on the person's own computer, which any local app could pose as. */
+      localRedirect: LOOPBACK.has(target.hostname),
+      scopes: Object.fromEntries(pending.scope.split(" ").map((s) => [s, oauthScopes[s] ?? s])),
+    };
+  }
+
+  /**
+   * Approve or decline, then send the browser to the returned URL. Null means the request is
+   * invalid, expired or already decided. Call it for a signed-in person, on a CSRF-protected request.
+   */
+  async function decideAuthorization(ticket: string, personId: string, approve: boolean): Promise<string | null> {
+    const pending = await readTicket(ticket);
+    if (!pending) return null;
+    const quota = [
+      { key: `consent-decide:${pending.jti}`, max: 1, windowSeconds: CODE_TTL_SECONDS },
+      { key: `consent:${hash(personId)}`, max: 30, windowSeconds: 3600 },
+    ];
+    if (!(await store.consume(quota, now()))) return null;
+    const back = (params: Record<string, string>) =>
+      redirectTo(pending.redirect_uri, { ...params, state: pending.state, iss: origin });
+    if (!approve) return back({ error: "access_denied", error_description: "the person declined" });
+
+    const time = now();
+    const account: Account = {
+      id: `agent_${randomUUID()}`,
+      createdAt: time,
+      expiresAt: time + oauthTtl * 1000,
+      revokedAt: null,
+      ownerId: personId,
+      claimHash: null,
+      codeHash: null,
+      codeExpiresAt: null,
+      deniedAt: null,
+      clientId: pending.client_id,
+    };
+    await store.createAccount(account);
+    // The code names only the new account, so the person's own id never reaches the client.
+    const code = await new SignJWT({
+      client_id: pending.client_id,
+      redirect_uri: pending.redirect_uri,
+      explicit: pending.explicit,
+      code_challenge: pending.code_challenge,
+      scope: pending.scope,
+    })
+      .setProtectedHeader({ alg: "HS256", typ: CODE_TYP })
+      .setIssuer(origin)
+      .setAudience(url(paths.token))
+      .setSubject(account.id)
+      .setJti(randomUUID())
+      .setIssuedAt(Math.floor(time / 1000))
+      .setExpirationTime(Math.floor(time / 1000) + AUTH_CODE_SECONDS)
+      .sign(key);
+    config.onEvent?.({ type: "client.approved", accountId: account.id });
+    return back({ code });
+  }
+
+  async function codeGrant(params: URLSearchParams): Promise<Response> {
+    let code: { sub: string; jti: string } & Omit<Ticket, "jti" | "client_name" | "state">;
+    try {
+      const { payload } = await jwtVerify(params.get("code") ?? "", key, {
+        algorithms: ["HS256"],
+        typ: CODE_TYP,
+        issuer: origin,
+        audience: url(paths.token),
+        requiredClaims: ["sub", "jti", "exp"],
+        currentDate: new Date(now()),
+      });
+      code = payload as unknown as typeof code;
+    } catch {
+      return oauthError("invalid_grant", "code is invalid or expired");
+    }
+    const auth = await authenticateClient(params, code.client_id);
+    if (!auth.ok) return auth.response;
+    const redirectUri = params.get("redirect_uri");
+    if ((code.explicit || redirectUri !== null) && redirectUri !== code.redirect_uri) {
+      return oauthError("invalid_grant", "redirect_uri does not match");
+    }
+    const verifier = params.get("code_verifier") ?? "";
+    const digest = createHash("sha256").update(verifier).digest("base64url");
+    if (!/^[A-Za-z0-9._~-]{43,128}$/.test(verifier) || digest !== code.code_challenge) {
+      return oauthError("invalid_grant", "code_verifier does not match");
+    }
+    // Single use. A second use means the code leaked, so the account it made is closed.
+    const once = { key: `code-use:${code.jti}`, max: 1, windowSeconds: AUTH_CODE_SECONDS * 2 };
+    if (!(await store.consume([once], now()))) {
+      await revokeAccount(code.sub);
+      return oauthError("invalid_grant", "code already used");
+    }
+    const account = await activeAccount(code.sub);
+    if (!account || account.clientId !== code.client_id) {
+      return oauthError("invalid_grant", "grant is invalid, expired or revoked");
+    }
+    if (!(await store.consume([tokenQuota(account)], now()))) {
+      return oauthError("rate_limited", "token quota reached", 429);
+    }
+    return json(await issue(account, code.scope.split(" ")));
+  }
+
+  /** RFC 7591 for older MCP clients. Public clients only; the client_id carries its own metadata. */
+  async function registerClient(request: Request): Promise<Response> {
+    const body = await readBody(request);
+    if (body === null) return oauthError("invalid_request", "body too large", 413);
+    let meta: Record<string, unknown>;
+    try {
+      meta = JSON.parse(body);
+      if (!meta || typeof meta !== "object" || Array.isArray(meta)) throw new Error();
+    } catch {
+      return oauthError("invalid_client_metadata", "body must be a JSON object");
+    }
+    const quota: Limit[] = [{ key: "dcr:global", max: limits.registrationsPerHour, windowSeconds: 3600 }];
+    const caller = config.clientKey?.(request);
+    if (caller) {
+      quota.push({ key: `dcr:client:${hash(caller)}`, max: limits.registrationsPerClientPerHour, windowSeconds: 3600 });
+    }
+    if (!(await store.consume(quota, now()))) {
+      return oauthError("rate_limited", "registration quota reached", 429);
+    }
+    const redirects = meta.redirect_uris;
+    if (
+      !Array.isArray(redirects) ||
+      !redirects.length ||
+      redirects.length > 10 ||
+      !redirects.every((r) => typeof r === "string" && r.length <= 512 && isAllowedRedirect(r))
+    ) {
+      return oauthError("invalid_redirect_uri", "redirect_uris must be https or loopback URLs");
+    }
+    if ((meta.token_endpoint_auth_method ?? "none") !== "none") {
+      return oauthError(
+        "invalid_client_metadata",
+        "only public clients can register here; use a Client ID Metadata Document for private_key_jwt",
+      );
+    }
+    const grants = meta.grant_types ?? ["authorization_code"];
+    const responses = meta.response_types ?? ["code"];
+    if (
+      !Array.isArray(grants) ||
+      !grants.every((g) => g === "authorization_code" || g === "refresh_token") ||
+      !Array.isArray(responses) ||
+      !responses.every((r) => r === "code")
+    ) {
+      return oauthError("invalid_client_metadata", "only authorization_code, refresh_token and code are supported");
+    }
+    const name =
+      typeof meta.client_name === "string" && meta.client_name.trim()
+        ? meta.client_name.trim().slice(0, 100)
+        : "Unnamed client";
+    const issuedAt = Math.floor(now() / 1000);
+    const signed = await new SignJWT({ client_name: name, redirect_uris: redirects })
+      .setProtectedHeader({ alg: "HS256", typ: CLIENT_TYP })
+      .setIssuer(origin)
+      .setIssuedAt(issuedAt)
+      .sign(key);
+    return json(
+      {
+        client_id: DCR_PREFIX + signed,
+        client_id_issued_at: issuedAt,
+        client_name: name,
+        redirect_uris: redirects,
+        grant_types: ["authorization_code", "refresh_token"],
+        response_types: ["code"],
+        token_endpoint_auth_method: "none",
+      },
+      201,
+    );
+  }
+
+  /**
+   * Poppy 1.0 (experimental). Verifies the Poppy-Session header, its delegation and the agent's
+   * published keys. Returns null when the request has no Poppy-Session header. Call it before you
+   * rely on any session claim, such as `sub` to tell users apart.
+   */
+  async function poppySession(request: Request): Promise<PoppyResult | null> {
+    const jwt = request.headers.get("poppy-session");
+    if (jwt === null) return null;
+    const fail = (error: string, description: string): PoppyResult => ({
+      ok: false,
+      response: json({ error, error_description: description }, 400),
+    });
+    if (!/^1(\.\d+)?$/.test(request.headers.get("poppy-version") ?? "")) {
+      return fail("version_unsupported", "send Poppy-Version: 1.0");
+    }
+    let session: PoppySession;
+    try {
+      session = await verifyPoppySession(
+        jwt,
+        {
+          audience: `https://${new URL(origin).host}`,
+          htm: request.method,
+          htu: origin + new URL(request.url).pathname,
+        },
+        fetchJson,
+        now(),
+      );
+    } catch (error) {
+      if (error instanceof PoppyError) return fail(error.code, error.message);
+      throw error;
+    }
+    const replay = { key: `poppy-jti:${hash(`${session.clientId} ${session.jti}`)}`, max: 1, windowSeconds: 120 };
+    if (!(await store.consume([replay], now()))) return fail("invalid_session", "jti was already used");
+
+    const bearer = request.headers.get("authorization")?.match(/^Bearer +([^ ]+)$/i)?.[1];
+    const { ath, ...claims } = session;
+    if (bearer) {
+      if (ath !== createHash("sha256").update(bearer).digest("base64url")) {
+        return fail("invalid_session", "ath does not match the access token");
+      }
+      const record = await store.getToken(hash(bearer));
+      const account = record ? await store.getAccount(record.accountId) : null;
+      if (!account?.clientId || account.clientId !== session.clientId) {
+        return fail("invalid_session", "the access token was not issued to this agent");
+      }
+    } else if (ath !== undefined) {
+      return fail("invalid_session", "ath without an access token");
+    }
+    return { ok: true, session: claims };
+  }
+
   /** Serve the discovery and OAuth routes. Returns 404 for any other path. */
   async function handle(request: Request): Promise<Response> {
     const { pathname } = new URL(request.url);
@@ -607,7 +1065,9 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
       [paths.token]: token,
       ...(claim && { [paths.claim]: requestClaim }),
       [paths.revoke]: revoke,
+      ...(dynamicRegistration && { [paths.register]: registerClient }),
     };
+    if (request.method === "GET" && oauth && pathname === paths.authorize) return authorizeEndpoint(request);
     if (request.method === "GET" && Object.hasOwn(get, pathname)) return get[pathname]!();
     if (request.method === "POST" && Object.hasOwn(post, pathname)) return post[pathname]!(request);
     return json({ error: "not_found" }, 404);
@@ -672,6 +1132,9 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
     revokeAccount,
     lookupClaim,
     decideClaim,
+    lookupAuthorization,
+    decideAuthorization,
+    poppySession,
     listAgents,
     revokeOwnedAgent,
     cleanup: () => store.cleanup(now()),

@@ -29,7 +29,7 @@ after testing). It includes the same marketing page and a distinct agent-login e
    outside the root directory enabled. Use the default install/output settings; the app's
    `vercel.json` builds the workspace packages before Next.js.
 2. Use any dedicated PostgreSQL database (Supabase is an optional host). From a secure database
-   connection, apply `packages/supabase/sql/001_cante.sql` once if not already installed, followed
+   connection, apply the files in `packages/supabase/sql/` in order (skip any already applied), followed
    by `examples/nextjs-demo/sql/001_previews.sql`. The second table is only for the demo app's
    fixture results; it is not part of the SDK.
 3. Set these secrets in the **demo project's** environment (preview first):

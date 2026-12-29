@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cante: let AI agents sign up for your app</title>
-  <meta name="description" content="Cante is an open-source library that lets AI agents create their own limited account in your app, with no signup form.">
+  <meta name="description" content="Cante is a free, self-hosted kit that lets AI agents sign in to your app. One install speaks auth.md, MCP and Poppy.">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -21,8 +21,9 @@
     <main>
       <div class="hero">
         <h1>Let AI agents sign up for your app.</h1>
-        <p class="lead">Cante is an open-source library you add to your app. An AI agent can then make its own
-          account with limited permissions, without a person filling in a signup form.</p>
+        <p class="lead">Cante is a free kit you install in your own app. AI agents can then make their own
+          account with limited permissions, or sign in for a person, with no signup form. One install speaks
+          auth.md, MCP and Poppy.</p>
         <div class="actions">
           <a class="button primary" href="/login">Try it with your agent</a>
           <a class="button" href="#add">Add it to your app</a>
@@ -36,6 +37,17 @@
           <li>An agent reads it and gets its own account, limited to what you allow.</li>
           <li>If it needs more, a person approves it by typing a 6-digit code.</li>
         </ol>
+      </section>
+
+      <section>
+        <h2>One install, three ways in</h2>
+        <ul class="facts">
+          <li><strong>auth.md:</strong> agents sign up on their own with a limited account.</li>
+          <li><strong>MCP:</strong> clients like coding assistants sign in for a person with OAuth and a consent page.</li>
+          <li><strong>Poppy:</strong> personal agents find your tools, and Cante checks their signed requests.</li>
+        </ul>
+        <p class="muted">All three are early and checked by hand against each spec, not certified.
+          <a href="https://github.com/canteio/cante/blob/main/docs/protocol.md">What works and what doesn't.</a></p>
       </section>
 
       <section>
@@ -81,7 +93,7 @@ export const GET = withAgent(cante, "notes:read", (request, agent) =&gt;
         <ul class="facts">
           <li>It runs inside your app. No Cante account, no Cante servers.</li>
           <li>You keep your own login and database. Agents get a separate door.</li>
-          <li>Built on auth.md and OAuth, not a new protocol.</li>
+          <li>Built on auth.md, MCP and OAuth, not a new protocol.</li>
           <li>Free and open source under MIT. Early preview.</li>
         </ul>
       </section>

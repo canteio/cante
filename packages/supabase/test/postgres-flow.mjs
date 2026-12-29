@@ -1,5 +1,6 @@
 // Run by sql.sh: the full approval flow through postgresStore on a real database.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import pg from "pg";
 import { createCante, CLAIM_GRANT, JWT_BEARER_GRANT } from "@canteio/core";
 import { postgresStore } from "@canteio/supabase";
@@ -8,6 +9,8 @@ const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 await pool.query("truncate public.cante_counters");
 let time = Date.now();
 const origin = "https://app.example.com";
+const clientId = "https://agent.example.net/client.json";
+const redirectUri = "https://agent.example.net/cb";
 const build = () =>
   createCante({
     origin,
@@ -16,6 +19,8 @@ const build = () =>
     serviceName: "pg",
     scopes: { read: "Read." },
     claim: { verificationPath: "/claim", scopes: { publish: "Publish." } },
+    oauth: { consentPath: "/consent" },
+    fetchJson: async () => ({ client_id: clientId, client_name: "pg client", redirect_uris: [redirectUri] }),
     now: () => time,
   });
 let cante = build();
@@ -44,6 +49,23 @@ const dump = JSON.stringify((await pool.query("select * from public.cante_accoun
 for (const secret of [reg.claim_token, granted.access_token, granted.identity_assertion]) {
   assert.ok(!dump.includes(secret), "no plain-text secrets stored");
 }
+
+// OAuth: the approved client is stored with the account and survives a restart.
+const verifier = "v".repeat(43);
+const challenge = createHash("sha256").update(verifier).digest("base64url");
+const query = new URLSearchParams({
+  response_type: "code", client_id: clientId, redirect_uri: redirectUri, code_challenge: challenge, code_challenge_method: "S256",
+});
+const start = await cante.handle(new Request(`${origin}/oauth2/authorize?${query}`));
+const ticket = new URL(start.headers.get("location")).searchParams.get("request");
+const code = new URL(await cante.decideAuthorization(ticket, "pg-person", true)).searchParams.get("code");
+cante = build();
+const tokens = await post("/oauth2/token", String(new URLSearchParams({
+  grant_type: "authorization_code", code, client_id: clientId, redirect_uri: redirectUri, code_verifier: verifier,
+})));
+assert.ok((await call(tokens.access_token, "read")).ok);
+assert.equal((await cante.listAgents("pg-person"))[0].clientId, clientId);
+
 await cante.cleanup();
 await pool.end();
-console.log("PASS: approval flow and restart through postgresStore");
+console.log("PASS: approval, OAuth and restart through postgresStore");

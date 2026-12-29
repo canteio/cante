@@ -12,7 +12,7 @@ cd "$dir"
 "${as[@]}" "$bin/pg_ctl" -D "$dir/data" -o "-k $dir -h ''" -l "$dir/log" -w start >/dev/null
 q() { "$bin/psql" -h "$dir" -U postgres -X -q -t -A -v ON_ERROR_STOP=1 "$@"; }
 q -c "create role anon; create role authenticated; create role service_role bypassrls;"
-q < "$here/../sql/001_cante.sql"
+for f in "$here"/../sql/*.sql; do q < "$f"; done
 
 # Neon and other plain Postgres: no Supabase roles, and an owner that is not a superuser.
 "${as[@]}" "$bin/initdb" -D "$dir/plain" -A trust -U postgres >/dev/null
@@ -20,7 +20,7 @@ mkdir "$dir/s2"; [ "$(id -u)" = 0 ] && chown postgres "$dir/s2"
 "${as[@]}" "$bin/pg_ctl" -D "$dir/plain" -o "-k $dir/s2 -h ''" -l "$dir/s2/log" -w start >/dev/null
 p() { "$bin/psql" -h "$dir/s2" -X -q -t -A -v ON_ERROR_STOP=1 "$@"; }
 p -U postgres -c "create role app login; grant create on schema public to app;"
-p -U app -d postgres < "$here/../sql/001_cante.sql"
+for f in "$here"/../sql/*.sql; do p -U app -d postgres < "$f"; done
 DATABASE_URL="postgres://app@/postgres?host=$dir/s2" node "$here/postgres-flow.mjs"
 "${as[@]}" "$bin/pg_ctl" -D "$dir/plain" -m immediate stop >/dev/null
 

@@ -15,9 +15,10 @@ do not restore or extend it.
 |---|---|
 | Registration, tokens, approval, scopes, quotas, store interface | `packages/core/` |
 | Agent-side discovery client | `packages/core/src/client.ts` |
+| Client metadata fetching (SSRF-safe), client assertions, Poppy session checks | `packages/core/src/clients.ts` |
 | Next.js Route Handler adapter | `packages/nextjs/` |
 | Postgres store (Supabase or any Postgres) and SQL migration | `packages/supabase/` |
-| Demo app: login page at `/login`, MCP at `/mcp`, OpenAPI | `examples/nextjs-demo/` |
+| Demo app: login page at `/login`, MCP at `/mcp`, OAuth consent at `/consent`, OpenAPI | `examples/nextjs-demo/` |
 | End-to-end test | `tests/e2e/` |
 
 ## Commands
