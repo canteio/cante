@@ -68,3 +68,31 @@ code { font: 14px/1.55 var(--mono); }
 .panel { margin-top: 16px; }
 .panel p { margin: 0; }
 .back-link { font-size: 15px; text-decoration: none; }
+
+/* Home page login scene. Static (both panels, finished) unless story.js adds .is-live. */
+.story { padding: 0; border-top: 0; }
+.story-stage { display: grid; gap: 12px; padding: 32px 0; }
+.story-caption { margin: 0; font-weight: 600; }
+.story-frame { display: grid; gap: 16px; }
+.story-human, .story-agent { display: grid; gap: 6px; padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.story-title { margin: 0 0 6px; font-weight: 700; }
+.story-button, .story-field { padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; font-size: 15px; }
+.story-button { text-align: center; font-weight: 600; }
+.story-field { font-family: var(--mono); min-height: 42px; }
+.story-or, .story-label { font-size: 13px; color: var(--muted); }
+.story-or { text-align: center; }
+.story-label { margin-top: 4px; }
+.story-warning { font-size: 13px; color: var(--muted); font-style: italic; }
+.story-robot { display: flex; gap: 8px; align-items: center; margin-top: 8px; font-size: 15px; }
+.story-code { display: grid; gap: 6px; }
+.story-line { display: flex; justify-content: space-between; padding: 8px 12px; background: var(--soft); border-radius: 8px; }
+.story-done { margin: 8px 0 0; font-size: 15px; color: var(--muted); }
+.story-clock { display: none; margin: 0; font: 600 15px var(--mono); color: var(--muted); }
+
+.story-track.is-live { height: 260vh; }
+.story-track.is-live .story-clock { display: block; }
+.story-track.is-live .story-stage { position: sticky; top: 0; min-height: 100dvh; align-content: center; }
+.story-track.is-live .story-frame { grid-template-areas: "stack"; }
+.story-track.is-live .story-human, .story-track.is-live .story-agent { grid-area: stack; align-self: start; will-change: opacity, transform; }
+.story-track.is-live .story-agent { opacity: 0; }
+.story-track.is-live .story-code:not(.is-shown), .story-track.is-live .story-line:not(.is-shown) { visibility: hidden; }

@@ -30,6 +30,40 @@
         </div>
       </div>
 
+      <section class="story" aria-label="People sign in with forms. Agents sign in with Cante.">
+        <div class="story-track" data-story>
+          <div class="story-stage">
+            <p class="story-caption" data-caption aria-hidden="true">People sign in with forms. Agents sign in with Cante.</p>
+            <div class="story-frame" aria-hidden="true">
+              <div class="story-human" data-human>
+                <p class="story-title">Sign in to Your App</p>
+                <span class="story-button">Continue with Google</span>
+                <span class="story-or">or</span>
+                <span class="story-label">Email</span>
+                <span class="story-field" data-email>jamie@example.com</span>
+                <span class="story-label">Password</span>
+                <span class="story-field" data-password>••••••••••••</span>
+                <span class="story-warning" data-warning hidden>Needs a number, a symbol and your mother's maiden name.</span>
+                <label class="story-robot"><input type="checkbox" data-robot checked disabled tabindex="-1"> I'm not a robot</label>
+                <div class="story-code is-shown" data-code-row>
+                  <span class="story-label">We emailed you a 6-digit code</span>
+                  <span class="story-field" data-code>481 027</span>
+                </div>
+              </div>
+              <div class="story-agent" data-agent>
+                <p class="story-title">An agent, on its own</p>
+                <code class="story-line is-shown" data-line>GET  /auth.md<b>200</b></code>
+                <code class="story-line is-shown" data-line>POST /agent/identity<b>201</b></code>
+                <code class="story-line is-shown" data-line>POST /oauth2/token<b>200</b></code>
+                <code class="story-line is-shown" data-line>GET  /api/notes<b>200</b></code>
+                <p class="story-done">Signed in with its own limited account. No form, no inbox.</p>
+              </div>
+            </div>
+            <p class="story-clock" aria-hidden="true"><span data-clock>2:14</span></p>
+          </div>
+        </div>
+      </section>
+
       <section>
         <h2>How it works</h2>
         <ol class="steps">
@@ -107,5 +141,6 @@ export const GET = withAgent(cante, "notes:read", (request, agent) =&gt;
     </footer>
   </div>
   <script src="/prompt.js"></script>
+  <script src="/story.js"></script>
 </body>
 </html>
