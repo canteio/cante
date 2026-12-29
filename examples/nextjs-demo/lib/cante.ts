@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
-import { createCante, memoryStore, type Cante } from "@cante/core";
-import { postgresStore } from "@cante/supabase";
+import { createCante, memoryStore, type Cante } from "@canteio/core";
+import { postgresStore } from "@canteio/supabase";
 import pg from "pg";
 
 // Kept on globalThis so every route (and dev reload) shares one store.

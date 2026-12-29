@@ -162,7 +162,7 @@ Add a CLI and React components only after the core flow is working. Start with T
 ### Developer experience (target, not an existing API)
 
 ```bash
-npm install @cante/nextjs @cante/supabase
+npm install @canteio/nextjs @canteio/supabase
 # Future CLI: npx cante init
 ```
 

@@ -1,5 +1,5 @@
 {
-  "name": "@cante/supabase",
+  "name": "@canteio/supabase",
   "version": "0.1.0",
   "description": "Postgres store for Cante. Works with Supabase, Neon and plain Postgres.",
   "license": "MIT",
@@ -39,7 +39,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@cante/core": "workspace:*"
+    "@canteio/core": "workspace:*"
   },
   "devDependencies": {
     "pg": "^8.16.0"

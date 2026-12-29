@@ -10,14 +10,14 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@cante/core": "workspace:*",
-    "@cante/nextjs": "workspace:*",
+    "@canteio/core": "workspace:*",
+    "@canteio/nextjs": "workspace:*",
     "next": "^16.3.8",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "zod": "^3.25.0",
-    "@cante/supabase": "workspace:*",
+    "@canteio/supabase": "workspace:*",
     "pg": "^8.16.0"
   },
   "devDependencies": {

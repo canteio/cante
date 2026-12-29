@@ -4,8 +4,8 @@ import { installPrompt } from "./demo-prompts";
 
 const repo = "https://github.com/canteio/cante";
 
-const snippet = `import { createCante, memoryStore } from "@cante/core";
-import { withAgent } from "@cante/nextjs";
+const snippet = `import { createCante, memoryStore } from "@canteio/core";
+import { withAgent } from "@canteio/nextjs";
 
 export const cante = createCante({
   origin: "https://yourapp.com",

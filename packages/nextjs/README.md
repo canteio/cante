@@ -1,4 +1,4 @@
-# @cante/nextjs
+# @canteio/nextjs
 
 Next.js App Router helpers for [Cante](https://github.com/canteio/cante).
 

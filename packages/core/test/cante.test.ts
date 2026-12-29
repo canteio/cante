@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createCante, memoryStore, CLAIM_GRANT, JWT_BEARER_GRANT, type CanteConfig } from "@cante/core";
+import { createCante, memoryStore, CLAIM_GRANT, JWT_BEARER_GRANT, type CanteConfig } from "@canteio/core";
 
 const origin = "https://app.example.com";
 

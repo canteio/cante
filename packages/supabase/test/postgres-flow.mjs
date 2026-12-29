@@ -1,8 +1,8 @@
 // Run by sql.sh: the full approval flow through postgresStore on a real database.
 import assert from "node:assert/strict";
 import pg from "pg";
-import { createCante, CLAIM_GRANT, JWT_BEARER_GRANT } from "@cante/core";
-import { postgresStore } from "@cante/supabase";
+import { createCante, CLAIM_GRANT, JWT_BEARER_GRANT } from "@canteio/core";
+import { postgresStore } from "@canteio/supabase";
 
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 await pool.query("truncate public.cante_counters");

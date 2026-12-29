@@ -20,13 +20,13 @@ importers:
 
   examples/nextjs-demo:
     dependencies:
-      '@cante/core':
+      '@canteio/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@cante/nextjs':
+      '@canteio/nextjs':
         specifier: workspace:*
         version: link:../../packages/nextjs
-      '@cante/supabase':
+      '@canteio/supabase':
         specifier: workspace:*
         version: link:../../packages/supabase
       '@modelcontextprotocol/sdk':
@@ -72,13 +72,13 @@ importers:
 
   packages/nextjs:
     dependencies:
-      '@cante/core':
+      '@canteio/core':
         specifier: workspace:*
         version: link:../core
 
   packages/supabase:
     dependencies:
-      '@cante/core':
+      '@canteio/core':
         specifier: workspace:*
         version: link:../core
     devDependencies:

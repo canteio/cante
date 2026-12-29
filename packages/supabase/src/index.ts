@@ -1,4 +1,4 @@
-import type { Account, Store, TokenRecord } from "@cante/core";
+import type { Account, Store, TokenRecord } from "@canteio/core";
 
 /** A `pg` Pool, or anything with the same query method. */
 export interface Queryable {

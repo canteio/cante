@@ -1,6 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
-import type { Agent } from "@cante/core";
+import type { Agent } from "@canteio/core";
 import { z } from "zod";
 import { cante } from "../../lib/cante";
 import { createPreview, getPreview, product } from "../../lib/previews";

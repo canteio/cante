@@ -1,5 +1,5 @@
 {
-  "name": "@cante/core",
+  "name": "@canteio/core",
   "version": "0.1.0",
   "description": "Let AI agents sign up for your app with their own limited account. Implements the anonymous flow of auth.md.",
   "license": "MIT",

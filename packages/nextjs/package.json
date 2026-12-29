@@ -1,5 +1,5 @@
 {
-  "name": "@cante/nextjs",
+  "name": "@canteio/nextjs",
   "version": "0.1.0",
   "description": "Next.js App Router helpers for Cante: route handlers and a withAgent wrapper.",
   "license": "MIT",
@@ -38,6 +38,6 @@
     "access": "public"
   },
   "dependencies": {
-    "@cante/core": "workspace:*"
+    "@canteio/core": "workspace:*"
   }
 }

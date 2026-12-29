@@ -9,9 +9,9 @@ person that, and don't call the result certified or conformant.
 
 ## 1. Check the app
 
-- **Next.js App Router:** use `@cante/core` and `@cante/nextjs` as below.
+- **Next.js App Router:** use `@canteio/core` and `@canteio/nextjs` as below.
 - **Anything with web `Request`/`Response` (Hono, Remix, SvelteKit, Bun, Deno, Workers):** use
-  `@cante/core` only and send the Cante paths in step 4 to `cante.handle(request)`.
+  `@canteio/core` only and send the Cante paths in step 4 to `cante.handle(request)`.
 - **Express or similar:** ask the person before adding a Request adapter. Cante has none built in.
 
 Ask the person which features an agent should reach without a human login. Start with one
@@ -22,7 +22,7 @@ read-only thing. Never expose admin routes or another user's data.
 Once the packages are on npm:
 
 ```sh
-npm install @cante/core @cante/nextjs
+npm install @canteio/core @canteio/nextjs
 ```
 
 Until then, build them from source and install the tarballs in one command:
@@ -31,7 +31,7 @@ Until then, build them from source and install the tarballs in one command:
 git clone https://github.com/canteio/cante && cd cante
 pnpm install --frozen-lockfile && pnpm build
 pnpm --filter "./packages/*" pack --pack-destination ../cante-packages
-cd <their app> && npm install ../cante-packages/cante-core-*.tgz ../cante-packages/cante-nextjs-*.tgz
+cd <their app> && npm install ../cante-packages/canteio-core-*.tgz ../cante-packages/canteio-nextjs-*.tgz
 ```
 
 ## 3. Create one Cante instance
@@ -39,7 +39,7 @@ cd <their app> && npm install ../cante-packages/cante-core-*.tgz ../cante-packag
 `lib/cante.ts`:
 
 ```ts
-import { createCante, memoryStore } from "@cante/core";
+import { createCante, memoryStore } from "@canteio/core";
 
 export const cante = createCante({
   origin: process.env.APP_ORIGIN ?? "http://localhost:3000", // exact public origin, no path
@@ -60,7 +60,7 @@ Each of these paths needs a route that hands the request to Cante. In Next.js, e
 same two lines in `app/<path>/route.ts`:
 
 ```ts
-import { canteRoutes } from "@cante/nextjs";
+import { canteRoutes } from "@canteio/nextjs";
 import { cante } from "@/lib/cante";
 
 export const dynamic = "force-dynamic";
@@ -84,7 +84,7 @@ Paths:
 Wrap only those routes. Cante checks the token, scope and rate limit before your code runs:
 
 ```ts
-import { withAgent } from "@cante/nextjs";
+import { withAgent } from "@canteio/nextjs";
 import { cante } from "@/lib/cante";
 
 export const GET = withAgent(cante, "notes:read", async (request, agent) => {
@@ -100,10 +100,10 @@ Anything that costs money (AI generation, email, storage) also needs a global ca
 `memoryStore()` loses everything on restart and does not work on serverless hosts. For production,
 ask the person which database to use:
 
-- **Postgres (Supabase, Neon, RDS and others):** install `@cante/supabase` and `pg`, run
+- **Postgres (Supabase, Neon, RDS and others):** install `@canteio/supabase` and `pg`, run
   `packages/supabase/sql/001_cante.sql` once, then `store: postgresStore(pool)` with a server-only
   connection string. On Supabase also pass its CA certificate.
-- **Another database:** implement the `Store` interface in `@cante/core`. Its `consume` must be
+- **Another database:** implement the `Store` interface in `@canteio/core`. Its `consume` must be
   atomic across servers, and every method must throw when the database fails.
 
 ## 7. Optional: let a person approve an agent

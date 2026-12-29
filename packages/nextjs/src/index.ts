@@ -1,4 +1,4 @@
-import type { Agent, Cante } from "@cante/core";
+import type { Agent, Cante } from "@canteio/core";
 
 /** Route Handlers for the discovery and OAuth paths. Re-export from each route.ts. */
 export function canteRoutes(cante: Cante) {

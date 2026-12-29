@@ -5,27 +5,23 @@ so nothing in this list has been done for you.
 
 ## 1. Publish to npm
 
-The packages are ready at 0.1.0 (`pnpm --filter "./packages/*" pack` builds clean tarballs).
+The packages are `@canteio/core`, `@canteio/nextjs` and `@canteio/supabase` (the `@cante` scope was
+taken). The `canteio` org is on npm and the `NPM_TOKEN` secret is saved in the repo's Actions secrets.
 
-1. Sign in: `npm login`
-2. Make the `@cante` scope yours at https://www.npmjs.com/org/create (org name `cante`, free plan).
-   The three package names were free on Dec 29, 2026.
-3. From the repo root on a clean `main`:
+1. On GitHub, open **Actions**, then **Publish to npm**, then **Run workflow**. Leave **dry run**
+   ticked the first time and read the list of files in the log.
+2. Run it again with dry run unticked. It runs the type check and tests first, publishes with npm
+   provenance, and skips any version that's already on npm. pnpm turns `workspace:*` into the real
+   version.
+3. Then change the site's "aren't on npm yet" line and step 2 of `docs/setup.md` to a plain
+   `npm install`.
 
-   ```sh
-   pnpm install --frozen-lockfile
-   pnpm test
-   pnpm -r publish --access public
-   ```
-
-   pnpm turns `workspace:*` into `0.1.0` on publish.
-4. Then change the site's "aren't on npm yet" line and step 2 of `docs/setup.md` to plain
-   `npm install @cante/core @cante/nextjs`.
+To ship a new version, bump `version` in all three `package.json` files and run it again.
 
 ## 2. Host the live demo
 
 Follow [deploy.md](deploy.md). In short: a second Vercel project with Root Directory
-`examples/nextjs-demo`, a Postgres database with both SQL files applied, and `DATABASE_URL`,
+`examples/nextjs-demo`, a Postgres database with the SQL files applied, and `DATABASE_URL`,
 `DATABASE_CA`, `CANTE_SECRET` and `APP_ORIGIN` set. The free tiers of Supabase or Neon are enough.
 
 Once it works, send the static site's Log in page to it by adding this to the root `vercel.json`

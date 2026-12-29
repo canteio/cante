@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Agent } from "@cante/core";
+import type { Agent } from "@canteio/core";
 import { cante, demoPool } from "./cante";
 
 export const product = {

@@ -1,4 +1,4 @@
-import { withAgent } from "@cante/nextjs";
+import { withAgent } from "@canteio/nextjs";
 import { cante } from "../../../../lib/cante";
 import { getPreview } from "../../../../lib/previews";
 
