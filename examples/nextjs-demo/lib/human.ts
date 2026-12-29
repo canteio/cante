@@ -4,13 +4,13 @@
  */
 import { createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
-import { cante } from "./cante";
+import { publicOrigin } from "./cante";
 
 const shared = globalThis as { humanKey?: Buffer };
 const key = (shared.humanKey ??= randomBytes(32));
 const mac = (id: string) => createHmac("sha256", key).update(id).digest("base64url");
 
-export const demoLoginAllowed = () => new URL(cante.origin).hostname === "localhost";
+export const demoLoginAllowed = () => !process.env.VERCEL && new URL(publicOrigin()).hostname === "localhost";
 
 export async function currentHuman(): Promise<string | null> {
   if (!demoLoginAllowed()) return null;

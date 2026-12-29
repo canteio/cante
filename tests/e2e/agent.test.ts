@@ -1,8 +1,9 @@
 /** A fresh client that is given only a URL, against the real demo app. */
 import assert from "node:assert/strict";
-import { spawn, type ChildProcess } from "node:child_process";
+import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
+import { promisify } from "node:util";
 import { after, before, test } from "node:test";
 import { connect } from "../../packages/core/dist/client.js";
 
@@ -50,4 +51,18 @@ test("discover, register, use a capability, reauthenticate, stay isolated", asyn
 
   assert.equal((await fetch(`${origin}/api/product`)).status, 401);
   assert.ok(!output.includes(first.credential.assertion), "no secret in server logs");
+});
+
+test("the hosted landing and login describe different actions; independent HTTP demo works", async () => {
+  const homepage = await (await fetch(origin)).text();
+  assert.match(homepage, /ADD CANTE TO YOUR APP/);
+  assert.match(homepage, /Try it with your agent/);
+  const login = await (await fetch(origin + "/login")).text();
+  assert.match(login, /Log in with AI agent/);
+  assert.match(login, /restricted account/);
+  assert.doesNotMatch(login, /Set up Cante for me/);
+  const { stdout } = await promisify(execFile)(process.execPath, [resolve("scripts/smoke-agent.mjs"), origin]);
+  const result = JSON.parse(stdout);
+  assert.equal(result.result, "pass");
+  assert.equal(result.humanLoginRequired, false);
 });

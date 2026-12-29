@@ -18,7 +18,7 @@ async function start(origin: string) {
   const next = fromDemo.resolve("next/package.json");
   server = spawn(process.execPath, [`${dirname(next)}/dist/bin/next`, "start", "-p", String(port)], {
     cwd: demo,
-    env: { ...process.env, APP_ORIGIN: origin, CANTE_SECRET: "test-secret-".repeat(4) },
+    env: { ...process.env, APP_ORIGIN: origin, CANTE_EPHEMERAL_DEMO: "1", CANTE_SECRET: "test-secret-".repeat(4) },
     stdio: "ignore",
   });
   for (let i = 0; i < 100; i++) {
@@ -60,6 +60,8 @@ test("MCP: signed out sees product info; an agent account unlocks its own sandbo
 test("Poppy: an independent SDK discovers the demo and calls its MCP server signed out", async () => {
   const origin = "https://shop.example.com";
   await start(origin);
+  const metadata = await (await fetch(local + "/.well-known/oauth-authorization-server")).json();
+  assert.equal(metadata.agent_auth.claim_endpoint, undefined, "hosted demo must not advertise claim without human login");
   // The SDK insists on https, so route the public origin to the local server.
   const route = (input: any, init?: any) => fetch(String(input).replace(origin, local), init);
   const { PoppyAgent } = await load("@descope/poppy-agent/dist/index.js");

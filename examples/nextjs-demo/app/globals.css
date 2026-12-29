@@ -1,36 +1,17 @@
-:root {
-  color-scheme: light dark;
-  --bg: #f6f5f2;
-  --card: #fff;
-  --ink: #1a1a18;
-  --muted: #6b6a64;
-  --line: #e2e0da;
-  font: 15px/1.5 ui-sans-serif, system-ui, sans-serif;
-}
-@media (prefers-color-scheme: dark) {
-  :root { --bg: #121211; --card: #1b1b19; --ink: #ecebe6; --muted: #98968e; --line: #31302c; }
-}
-* { box-sizing: border-box; }
-body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 20px; background: var(--bg); color: var(--ink); }
-main { width: 100%; max-width: 380px; padding: 32px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; text-align: center; }
-h1 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
-p { margin: 6px 0 20px; }
-.muted { color: var(--muted); }
-.small { margin: 10px 0 0; font-size: 12px; }
-button { width: 100%; margin-top: 8px; padding: 11px; font: inherit; font-weight: 500; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
-button:disabled { opacity: 0.5; cursor: default; }
-button.primary { color: var(--card); background: var(--ink); border-color: var(--ink); }
-button:focus-visible, a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.panel { margin-top: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; text-align: left; font-size: 13px; }
-.panel p { margin: 0 0 8px; }
-code { display: block; padding: 10px; border-radius: 8px; background: var(--bg); overflow-wrap: anywhere; }
-.or { display: flex; align-items: center; gap: 10px; margin: 18px 0 2px; color: var(--muted); font-size: 12px; }
-.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin-top: 24px; font-size: 12px; color: var(--muted); }
-nav a { color: inherit; }
+@import "../../../site/style.css";
+
+body:not(:has(.site-shell, .auth-shell)) { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 20px; background: var(--bg); color: var(--ink); }
+body:not(:has(.site-shell, .auth-shell)) main { width: 100%; max-width: 380px; padding: 32px; background: var(--paper); border: 1px solid var(--line); border-radius: 16px; text-align: center; }
+body:not(:has(.site-shell, .auth-shell)) h1 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
+body:not(:has(.site-shell, .auth-shell)) p { margin: 6px 0 20px; }
+body:not(:has(.site-shell, .auth-shell)) .muted { color: var(--muted); }
+body:not(:has(.site-shell, .auth-shell)) .small { margin: 10px 0 0; font-size: 12px; }
+body:not(:has(.site-shell, .auth-shell)) button { width: 100%; margin-top: 8px; padding: 11px; font: inherit; font-weight: 500; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+body:not(:has(.site-shell, .auth-shell)) button.primary { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 label { display: block; margin: 18px 0 6px; color: var(--muted); font-size: 13px; }
-input[name="code"]:not([type="hidden"]) { width: 100%; padding: 12px; font: 600 24px ui-monospace, monospace; letter-spacing: 0.3em; text-align: center; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; }
-ul { margin: 0; padding-left: 20px; text-align: left; }
-h2 { margin: 28px 0 0; font-size: 14px; }
-section form { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; font: 12px ui-monospace, monospace; }
-section button { width: auto; margin: 0; padding: 6px 12px; font-size: 12px; }
+input[name="code"]:not([type="hidden"]) { width: 100%; padding: 12px; font: 600 24px var(--mono); letter-spacing: .3em; text-align: center; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; }
+body:not(:has(.site-shell, .auth-shell)) ul { margin: 0; padding-left: 20px; text-align: left; }
+body:not(:has(.site-shell, .auth-shell)) h2 { margin: 28px 0 0; font-size: 14px; }
+body:not(:has(.site-shell, .auth-shell)) section form { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; font: 12px var(--mono); }
+body:not(:has(.site-shell, .auth-shell)) section button { width: auto; margin: 0; padding: 6px 12px; font-size: 12px; }
