@@ -1,6 +1,7 @@
 {
   "name": "cante-monorepo",
   "private": true,
+  "license": "MIT",
   "packageManager": "pnpm@10.28.0",
   "engines": {
     "node": ">=22"
@@ -11,7 +12,8 @@
     "test": "pnpm build && node --import tsx --test packages/*/test/*.test.ts",
     "test:sql": "pnpm build && packages/supabase/test/sql.sh",
     "test:e2e": "pnpm build && pnpm --filter nextjs-demo build && node --import tsx --test --test-concurrency=1 tests/e2e/*.test.ts",
-    "demo": "pnpm build && pnpm --filter nextjs-demo dev"
+    "demo": "pnpm build && pnpm --filter nextjs-demo dev",
+    "test:static": "node --test tests/demo-smoke.test.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.15.0",

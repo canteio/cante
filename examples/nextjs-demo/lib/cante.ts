@@ -4,11 +4,11 @@ import { postgresStore } from "@cante/supabase";
 import pg from "pg";
 
 // Kept on globalThis so every route (and dev reload) shares one store.
-const shared = globalThis as { cante?: Cante };
+const shared = globalThis as { cante?: Cante; cantePool?: pg.Pool };
 
 /** APP_ORIGIN wins; otherwise the stable Vercel URL for this environment. */
-function publicOrigin() {
-  if (process.env.APP_ORIGIN) return process.env.APP_ORIGIN;
+export function publicOrigin() {
+  if (process.env.APP_ORIGIN) return new URL(process.env.APP_ORIGIN).origin;
   const host =
     process.env.VERCEL_ENV === "production"
       ? process.env.VERCEL_PROJECT_PRODUCTION_URL
@@ -22,7 +22,22 @@ function pool(connectionString: string) {
   if (!ca && /\.supabase\.(co|com)$/.test(new URL(connectionString).hostname)) {
     throw new Error("set DATABASE_CA to your Supabase project's SSL certificate");
   }
-  return new pg.Pool({ connectionString, ssl: ca ? { ca } : undefined, max: 3 });
+  return (shared.cantePool ??= new pg.Pool({ connectionString, ssl: ca ? { ca } : undefined, max: 3 }));
+}
+
+/** The SDK has no mandatory database; the hosted sample needs one shared store. */
+export function demoPool(): pg.Pool | null {
+  return process.env.DATABASE_URL ? pool(process.env.DATABASE_URL) : null;
+}
+
+/** Render the marketing page even when the optional demo is not configured. */
+export function demoConfigured(): boolean {
+  const origin = new URL(publicOrigin());
+  const local = origin.hostname === "localhost";
+  const hasDatabase = Boolean(process.env.DATABASE_URL);
+  const hasSecret = Buffer.byteLength(process.env.CANTE_SECRET ?? "") >= 32;
+  const testMemory = !process.env.VERCEL && process.env.CANTE_EPHEMERAL_DEMO === "1" && hasSecret;
+  return (local && !process.env.VERCEL && !hasDatabase) || testMemory || (hasDatabase && hasSecret);
 }
 
 function build(): Cante {
@@ -30,7 +45,7 @@ function build(): Cante {
   const local = new URL(origin).hostname === "localhost";
   const database = process.env.DATABASE_URL;
   // Serverless copies do not share memory, so a hosted app cannot use the memory store.
-  if (process.env.VERCEL && !database) throw new Error("set DATABASE_URL and CANTE_SECRET");
+  if (!demoConfigured()) throw new Error("Configure the demo store and signing secret before enabling agent access");
   // With a database, accounts outlive restarts, so the signing secret must too.
   const secret =
     process.env.CANTE_SECRET ?? (local && !database ? randomBytes(32).toString("hex") : "");
@@ -40,12 +55,16 @@ function build(): Cante {
     // Vercel's proxy sets this header. It only feeds a rate limit, never identity.
     clientKey: process.env.VERCEL ? (request) => request.headers.get("x-real-ip") : undefined,
     // Without DATABASE_URL (development only) every account is lost on restart.
-    store: database ? postgresStore(pool(database)) : memoryStore(),
-    claim: {
-      verificationPath: "/claim",
-      scopes: { "owner:read": "See who approved you, and get a larger preview quota." },
-    },
+    store: database ? postgresStore(demoPool()!) : memoryStore(),
+    // Never advertise approval when this hosted demo has no real human login.
+    ...(local && !process.env.VERCEL ? {
+      claim: {
+        verificationPath: "/claim",
+        scopes: { "owner:read": "See who approved you, and get a larger preview quota." },
+      },
+    } : {}),
     serviceName: "Cante demo",
+    accountTtlSeconds: 24 * 3600,
     scopes: {
       "product:read": "Read features and pricing.",
       "sandbox:preview": "Create and read your own sandbox previews (fixture output).",

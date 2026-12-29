@@ -31,7 +31,7 @@ function server(agent: Agent | null) {
       "get_preview",
       { description: "Read one of your own previews.", inputSchema: { id: z.string() } },
       async ({ id }) => {
-        const preview = getPreview(agent, id);
+        const preview = await getPreview(agent, id);
         return preview ? reply(preview) : reply({ error: "not_found" }, true);
       },
     );

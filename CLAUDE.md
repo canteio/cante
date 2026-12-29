@@ -36,5 +36,5 @@ do not restore or extend it.
   the demo login restricted to localhost.
 - Core must stay free of PeakMV-specific code and of any dependency on a Cante-hosted service.
 - Report tested agent hosts exactly. Compatibility is measured, not assumed.
-- No license has been chosen (MIT or Apache-2.0 proposed); the founder decides before release.
+- The founder selected MIT for the open-source core. Preserve its license and third-party notices; future commercial modules, if approved, must be separately identified.
 - Do not publish packages or deploy without approval.

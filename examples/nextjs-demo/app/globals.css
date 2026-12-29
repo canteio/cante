@@ -34,3 +34,23 @@ ul { margin: 0; padding-left: 20px; text-align: left; }
 h2 { margin: 28px 0 0; font-size: 14px; }
 section form { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; font: 12px ui-monospace, monospace; }
 section button { width: auto; margin: 0; padding: 6px 12px; font-size: 12px; }
+
+/* Marketing and login share the existing neutral palette. */
+a { color: inherit; }
+.logo { display: inline-block; font-weight: 700; font-size: 18px; letter-spacing: -0.03em; text-decoration: none; margin-bottom: 12px; }
+body:has(.site-shell) { display: block; padding: 24px; }
+.site-shell { max-width: 760px; margin: 0 auto; }
+.site-header { display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.site-header .logo { margin: 0; }
+.site-header nav { margin: 0; align-items: center; gap: 18px; font-size: 14px; }
+.site-main { width: auto; max-width: none; padding: 80px 0 40px; text-align: left; background: none; border: 0; border-radius: 0; }
+.site-main h1 { font-size: clamp(30px, 7vw, 40px); line-height: 1.15; }
+.site-main .lead { max-width: 560px; color: var(--muted); font-size: 18px; margin: 16px 0; }
+.site-button { display: inline-block; padding: 8px 14px; font-weight: 500; background: var(--card); border: 1px solid var(--line); border-radius: 10px; text-decoration: none; }
+.primary-link { padding: 12px 20px; color: var(--card); background: var(--ink); border-color: var(--ink); }
+.site-main .points { margin: 48px 0 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.points li { padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.site-footer { padding-top: 24px; margin-top: 40px; border-top: 1px solid var(--line); }
+.site-footer p { margin: 0 0 10px; }
+.prompt button { width: auto; }
+.prompt code { white-space: pre-wrap; }

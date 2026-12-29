@@ -47,7 +47,7 @@ old tokens, rejects the old assertion and issues a new one. Codes last 10 minute
 an approval, and code entry is rate limited. The person can list and revoke their agents.
 
 Your app supplies the signed-in person's ID and CSRF protection. The demo's login lets anyone in and
-is restricted to localhost.
+is restricted to localhost. Public demo deployments do not advertise or issue approval grants.
 
 Not implemented: ID-JAG and `service_auth` registration, the events (SET) receiver, proof of
 possession.
@@ -88,7 +88,7 @@ the demo and list its MCP tools signed out. That is not a conformance result.
 - Someone can ask a victim to type a code for an agent they did not start. The page warns about it;
   it cannot prevent it.
 - `postgresStore` assumes a server-side connection that owns the tables or is `service_role`.
-- Demo previews are kept in memory even when accounts are in Postgres.
+- Demo previews use local memory or an optional app-owned Postgres table; the hosted demo requires shared storage for the demonstration. Guest fixture previews expire after 24 hours.
 
 ## Verification so far
 

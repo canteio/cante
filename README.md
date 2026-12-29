@@ -29,7 +29,7 @@ pnpm test:sql   # migration, Postgres store, limits and grants on a local Postgr
 pnpm demo       # login page at http://localhost:3000/login, agent instructions at /llms.txt
 ```
 
-To host the demo, see [deploying](docs/deploy.md).
+To host the demo, see [deploying](docs/deploy.md). To integrate into your own existing backend, see [integration](docs/integration.md). You can run the demo without Supabase using the local memory store. The static website is not the auth server.
 
 ## The big idea
 
@@ -157,7 +157,7 @@ cante/
 └── pnpm-workspace.yaml
 ```
 
-Add a CLI and React components only after the core flow is working. Start with TypeScript, pnpm, and the Next.js/Supabase versions actually used by the test application. An MIT or Apache-2.0 license is proposed; select the final license with the founder before public release.
+Add a CLI and React components only after the core flow is working. Start with TypeScript, pnpm, and the Next.js/Supabase versions actually used by the test application. The core is released under the [MIT License](LICENSE).
 
 ### Developer experience (target, not an existing API)
 
@@ -305,6 +305,10 @@ Vibe-coding distribution is a hypothesis. Coding agents recommend tools because 
 - Payment orchestration with existing payment providers and authorized spending, if justified by demand.
 
 No mandatory cloud dependency for core functionality. Do not monetize private user activity or secretly link accounts across websites.
+
+### License and commercial model
+
+The source in this repository is MIT-licensed (see [LICENSE](LICENSE)); third-party components retain their own licenses. The free core and its self-hosted integration do not require a Cante subscription. Future optional hosted services, support, or separately developed enterprise features may have different commercial terms. Code already distributed under MIT remains available under that license.
 
 ### What to measure
 

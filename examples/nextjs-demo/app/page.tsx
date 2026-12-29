@@ -1,37 +1,33 @@
-import { cante } from "../lib/cante";
-import { AgentButton } from "./agent-button";
+import { CopyPrompt } from "./agent-button";
+import { installPrompt } from "./demo-prompts";
 
-export const dynamic = "force-dynamic";
-
-const links = [
-  ["llms.txt", "/llms.txt"],
-  ["auth.md", "/auth.md"],
-  ["OAuth JSON", "/.well-known/oauth-authorization-server"],
-  ["poppy.json", "/.well-known/poppy.json"],
-  ["OpenAPI", "/openapi.json"],
-] as const;
-
-export default function Login() {
+export default function Home() {
   return (
-    <main>
-      <h1>Sign in to Cante demo</h1>
-      <p className="muted">People and AI agents use separate doors.</p>
-
-      <AgentButton prompt={`Read ${cante.origin}/auth.md, create your own account and make a preview.`} />
-
-      <div className="or">or</div>
-      <button disabled>Continue with Google</button>
-      <button disabled>Continue with email</button>
-      <p className="muted small">Placeholders: your app keeps its own human login here.</p>
-
-      <nav>
-        {links.map(([label, href]) => (
-          <a key={href} href={href}>
-            {label}
-          </a>
-        ))}
-        <span>MCP: /mcp</span>
-      </nav>
-    </main>
+    <div className="site-shell">
+      <header className="site-header">
+        <a className="logo" href="/">cante</a>
+        <nav aria-label="Main navigation">
+          <a href="https://github.com/canteio/cante">GitHub</a>
+          <a href="https://github.com/canteio/cante/tree/main/docs">Docs</a>
+          <a className="site-button" href="/login">Log in</a>
+        </nav>
+      </header>
+      <main className="site-main">
+        <h1>Let AI agents sign up for your app.</h1>
+        <p className="lead">Give AI agents their own limited accounts, without asking people for an email,
+          password or API key. When a real app needs more permissions, the user approves them.</p>
+        <a className="site-button primary-link" href="/login">Try it with your agent</a>
+        <ul className="points">
+          <li><b>Bring your own backend.</b> Runs in your app with your existing auth and data. No Cante account or hosted dependency.</li>
+          <li><b>Built on open standards.</b> Experimental auth.md registration and OAuth.</li>
+          <li><b>Limited by design.</b> Scopes, quotas and revocation on the server.</li>
+        </ul>
+      </main>
+      <footer className="site-footer">
+        <p><b>Developers: add Cante to your app</b></p>
+        <CopyPrompt prompt={installPrompt} />
+        <p className="muted small">Early developer preview. Nothing is published to npm yet; see the repository for local integration.</p>
+      </footer>
+    </div>
   );
 }

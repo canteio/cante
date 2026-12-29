@@ -2,29 +2,34 @@
 
 import { useState } from "react";
 
+export function CopyPrompt({ prompt }: { prompt: string }) {
+  const [status, setStatus] = useState("");
+  return (
+    <div className="prompt">
+      <code>{prompt}</code>
+      <button type="button" onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(prompt);
+          setStatus("Copied");
+        } catch {
+          setStatus("Select and copy the prompt");
+        }
+      }}>Copy</button>
+      {status && <span className="muted small" role="status">{status}</span>}
+    </div>
+  );
+}
+
 export function AgentButton({ prompt }: { prompt: string }) {
   const [open, setOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
-
   return (
     <>
-      <button className="primary" aria-expanded={open} onClick={() => setOpen(!open)}>
-        Sign in with AI Agent
-      </button>
+      <button type="button" className="primary" aria-expanded={open} aria-controls="agent-instructions"
+        onClick={() => setOpen(!open)}>Log in with AI agent</button>
       {open && (
-        <div className="panel">
-          <p>Paste this to your agent. It creates its own restricted account.</p>
-          <code>{prompt}</code>
-          <button
-            onClick={() =>
-              navigator.clipboard.writeText(prompt).then(
-                () => setCopied(true),
-                () => setCopied(false),
-              )
-            }
-          >
-            {copied ? "Copied" : "Copy"}
-          </button>
+        <div className="panel" id="agent-instructions">
+          <p>Paste this into an agent that can make HTTP requests. It creates its own limited account, not a browser session for you.</p>
+          <CopyPrompt prompt={prompt} />
         </div>
       )}
     </>

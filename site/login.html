@@ -1,25 +1,16 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Log in to Cante</title>
-  <link rel="stylesheet" href="/style.css">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Try Cante</title><link rel="stylesheet" href="/style.css">
 </head>
 <body class="center">
   <div class="card">
     <a class="logo" href="/">cante</a>
-    <h1>Log in</h1>
-    <button class="button big" data-reveal>Log in with AI agent</button>
-
-    <div class="prompt" data-panel hidden>
-      <p>Copy this and paste it to your agent. It does the rest.</p>
-      <code data-prompt></code>
-      <button data-copy>Copy</button>
-    </div>
+    <h1>Try with your agent</h1>
+    <p class="muted">This is the static website; a live login needs a running demo server. You can try the actual flow locally without a Cante account or Supabase.</p>
+    <a class="button big" href="https://github.com/canteio/cante#try-it">Run the demo</a>
+    <a href="https://github.com/canteio/cante/blob/main/docs/deploy.md">Hosted demo setup</a>
   </div>
-
-  <p class="muted">Paste this to your AI agent and it signs you in.</p>
-  <script src="/prompt.js"></script>
 </body>
 </html>
