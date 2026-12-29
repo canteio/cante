@@ -164,7 +164,8 @@ async function claimable(t: ReturnType<typeof setup>) {
   const reg = await (await t.register()).json();
   const old = await (await t.exchange(reg.identity_assertion)).json();
   const ask = async () =>
-    (await (await t.post("/agent/identity/claim", JSON.stringify({ claim_token: reg.claim_token }))).json()).claim;
+    (await (await t.post("/agent/identity/claim", JSON.stringify({ claim_token: reg.claim_token }))).json())
+      .claim_attempt;
   const poll = async () => {
     t.advance(6);
     return (await t.post("/oauth2/token", `grant_type=${CLAIM_GRANT}&claim_token=${reg.claim_token}`)).json();
@@ -214,6 +215,27 @@ test("declined, expired, reused and guessed codes grant nothing", async () => {
   const third = await target.ask();
   for (let i = 0; i < 10; i++) await t.cante.lookupClaim("000000x", "guesser");
   assert.equal(await t.cante.lookupClaim(third.user_code, "guesser"), null, "guess limit");
+});
+
+test("claim responses use the auth.md v0.6.0 shape and error codes", async () => {
+  const t = setup({ claim });
+  const reg = await (await t.register()).json();
+  assert.equal(reg.claim_url, `${origin}/agent/identity/claim`);
+  const header = JSON.parse(Buffer.from(reg.identity_assertion.split(".")[0], "base64url").toString());
+  assert.equal(header.typ, "oauth-id-jag+jwt");
+
+  const start = () => t.post("/agent/identity/claim", JSON.stringify({ claim_token: reg.claim_token }));
+  const body = await (await start()).json();
+  assert.equal(body.status, "initiated");
+  assert.match(body.claim_attempt_id, /^cla_/);
+  assert.ok(Date.parse(body.expires_at) > 0);
+  assert.equal(body.claim_attempt.interval, 5);
+  assert.deepEqual(body.claim, body.claim_attempt);
+
+  const wrong = await t.post("/agent/identity/claim", '{"claim_token":"cante_ct_nope"}');
+  assert.equal((await wrong.json()).error, "invalid_claim_token");
+  await t.cante.decideClaim(body.claim_attempt.user_code, "p", true);
+  assert.equal((await (await start()).json()).error, "claimed_or_in_flight");
 });
 
 test("two people cannot both claim one agent", async () => {

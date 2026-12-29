@@ -3,7 +3,7 @@ import { SignJWT, jwtVerify } from "jose";
 import type { Account, Limit, Store } from "./store.js";
 
 export const JWT_BEARER_GRANT = "urn:ietf:params:oauth:grant-type:jwt-bearer";
-const ASSERTION_TYP = "cante-assertion+jwt";
+const ASSERTION_TYP = "oauth-id-jag+jwt";
 const MAX_BODY_BYTES = 8 * 1024;
 export const CLAIM_GRANT = "urn:workos:agent-auth:grant-type:claim";
 const CODE_TTL_SECONDS = 10 * 60;
@@ -187,7 +187,8 @@ Extra scopes, after a person approves:
 ${claimScopes.map((s) => `- \`${s}\`: ${claim.scopes[s]}`).join("\n")}
 
 1. \`POST ${url(paths.claim)}\` with JSON \`{"claim_token":"..."}\` (from registration).
-2. Show your user the returned \`verification_uri\` and \`user_code\`. They approve while signed in.
+2. Show your user \`claim_attempt.verification_uri\` and \`claim_attempt.user_code\`. They approve
+   while signed in.
    Never approve it yourself and never ask for their password.
 3. Every \`interval\` seconds, \`POST ${url(paths.token)}\` with form fields
    \`grant_type=${CLAIM_GRANT}\` and \`claim_token\`.
@@ -307,6 +308,7 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
       assertion_expires: new Date(account.expiresAt).toISOString(),
       pre_claim_scopes: scopeNames,
       ...(claimToken && {
+        claim_url: url(paths.claim),
         claim_token: claimToken,
         claim_token_expires: new Date(account.expiresAt).toISOString(),
         post_claim_scopes: claimScopes,
@@ -449,8 +451,9 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
       return oauthError("invalid_request", "body must be JSON");
     }
     const account = await byClaimToken(typeof claimToken === "string" ? claimToken : "");
-    if (!account || account.ownerId || account.deniedAt) {
-      return oauthError("invalid_grant", "claim token is invalid or already used");
+    if (!account) return oauthError("invalid_claim_token", "claim token is invalid or expired");
+    if (account.ownerId || account.deniedAt) {
+      return oauthError("claimed_or_in_flight", "this agent was already approved or declined");
     }
     const time = now();
     const quota = { key: `claim:${account.id}`, max: 5, windowSeconds: 3600 };
@@ -465,15 +468,21 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
       codeHash: hash(code),
       codeExpiresAt: time + CODE_TTL_SECONDS * 1000,
     });
+    const attempt = {
+      user_code: code,
+      // The code is typed by the person, never carried in the link, to resist phishing.
+      verification_uri: url(claim!.verificationPath),
+      expires_in: CODE_TTL_SECONDS,
+      interval: POLL_SECONDS,
+    };
     return json({
       registration_id: account.id,
-      claim: {
-        user_code: code,
-        // The code is typed by the person, never carried in the link, to resist phishing.
-        verification_uri: url(claim!.verificationPath),
-        expires_in: CODE_TTL_SECONDS,
-        interval: POLL_SECONDS,
-      },
+      claim_attempt_id: `cla_${randomUUID()}`,
+      status: "initiated",
+      expires_at: new Date(time + CODE_TTL_SECONDS * 1000).toISOString(),
+      claim_attempt: attempt,
+      // Same block under its older name, for clients written before claim_attempt.
+      claim: attempt,
     });
   }
 

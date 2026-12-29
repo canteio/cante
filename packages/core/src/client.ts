@@ -93,11 +93,12 @@ export async function connect(serviceUrl: string, saved?: AgentCredential): Prom
       const { claimToken } = session.credential;
       if (!claimToken) throw new Error("this service has no approval flow");
       const endpoint = sameOrigin(origin, server.agent_auth?.claim_endpoint);
-      const { claim } = await request(endpoint, {
+      const started = await request(endpoint, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ claim_token: claimToken }),
       });
+      const claim = started.claim_attempt ?? started.claim;
       return {
         userCode: claim.user_code,
         verificationUri: sameOrigin(origin, claim.verification_uri),

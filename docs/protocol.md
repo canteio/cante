@@ -5,9 +5,25 @@
 The anonymous registration flow of [auth.md](https://github.com/workos/auth.md) on OAuth metadata
 (RFC 8414, RFC 9728), JWT-bearer exchange (RFC 7523) and revocation (RFC 7009).
 
-**Experimental.** When this was written the specification could not be read directly. Endpoint and
-field names follow search summaries and third-party client packages that track auth.md v0.6.0.
-Do not claim conformance until it has been checked against the specification.
+**Experimental.** Checked by hand against auth.md v0.6.0 (README.md, AUTH.md and
+agent-services/README.md in workos/auth.md, read Dec 29, 2026). Not run against an official test suite.
+
+Matches the spec: registration fields including `claim_url`, assertion `typ: oauth-id-jag+jwt`, the
+`/agent/identity/claim` response (`claim_attempt_id`, `status`, `expires_at`, `claim_attempt`), its
+error codes `invalid_claim_token` and `claimed_or_in_flight`, and the claim grant's
+`authorization_pending`, `slow_down`, `expired_token` and `access_denied`.
+
+Differs from the spec, on purpose or not yet done:
+
+- **No `email` binding on claim.** The spec has the agent send the person's email so only that
+  signed-in user can approve. Cante lets any signed-in person who types the code approve it.
+- **Plain approval link.** The spec puts a `claim_attempt_token` in `verification_uri` and routes it
+  through login. Cante links to the bare approval page and the person types the code.
+- **Refresh tokens.** The spec says the token endpoint never issues one and the agent re-exchanges its
+  assertion. Cante issues single-use refresh tokens because Poppy and MCP clients expect them.
+  Re-exchanging the assertion also works.
+- **Fails closed.** The spec suggests rate limits fail open when the store is down. Cante refuses.
+- The `claim` block is also returned under its old name next to `claim_attempt`.
 
 | Path | Purpose |
 |---|---|
@@ -33,7 +49,7 @@ an approval, and code entry is rate limited. The person can list and revoke thei
 Your app supplies the signed-in person's ID and CSRF protection. The demo's login lets anyone in and
 is restricted to localhost.
 
-Not implemented: ID-JAG and `service_auth` registration, events, proof of
+Not implemented: ID-JAG and `service_auth` registration, the events (SET) receiver, proof of
 possession.
 
 ## Poppy (discovery only)
