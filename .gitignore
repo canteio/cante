@@ -1,53 +1,8 @@
-.env
-.DS_Store
 node_modules/
+dist/
 .next/
 next-env.d.ts
 *.tsbuildinfo
-
-# Local SQLite database — regenerate with `npm run db:push && npm run db:seed`
-cante.db
-cante.db-shm
-cante.db-wal
-# Any copy, backup or export of the database carries real customer data.
-cante.db.*
-*.db.backup*
-
-.claude/.docs-reminded
-
-# Raw source HTML — rewritten on every check run
-raw/
-
-# Reference copy of another project, kept for design reference only
-mike-main/
-
-uigen-claude
-
-pasal-main
-# Operator-supplied shipment exports may contain tenant-owned data.
-import-data/
-.env.local
-.env*.local
-supabase/.temp/
-.vercel
 .env*
-
-# Local browser QA artifacts can include tenant data.
-.playwright-cli/
-output/playwright/
-output/lulzbot-public-research/
-output/prusa-public-research/
-/testsomething.csv
-/output/prusa-first-scan/
-
-# Generated isolated tariff worker bundle.
-/output/check-worker/
-
-# Isolated security-probe generated bundles and synthetic-only evidence.
-/output/security-probe/
-/output/historical-coverage/
-
-# Generated builds, reports, screenshots and local verification artifacts.
-/output/
-# Private operator evidence and credentials must never enter version control.
-/private/
+.DS_Store
+.claude/.docs-reminded

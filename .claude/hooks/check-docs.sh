@@ -9,10 +9,11 @@ set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 0
 [ -f CLAUDE.md ] || exit 0
 
-changed=$(find lib app components scripts \
-  drizzle.config.ts next.config.ts package.json tsconfig.json \
+changed=$(find packages examples tests \
+  -path "*/node_modules" -prune -o -path "*/.next" -prune -o -path "*/dist" -prune -o \
+  package.json tsconfig.base.json \
   -type f \( -name '*.ts' -o -name '*.tsx' -o -name '*.css' -o -name '*.json' \) \
-  -newer CLAUDE.md 2>/dev/null | head -8)
+  -newer CLAUDE.md -print 2>/dev/null | head -8)
 
 [ -z "$changed" ] && exit 0
 
@@ -27,6 +28,6 @@ echo "$now" >"$marker"
 jq -cn --arg f "$(echo "$changed" | tr '\n' ' ')" '{
   decision: "block",
   reason: ("These files are newer than CLAUDE.md: " + $f
-    + "\nUpdate CLAUDE.md to match what actually changed — and docs/product/status.md, docs/operations/supabase-vercel.md, or docs/plans/mission-one.md if the change touches status, architecture, or scope. Record what was verified versus assumed. If the change genuinely does not belong in any doc, say so in one line and stop."),
+    + "\nUpdate CLAUDE.md to match what actually changed — and README.md status, or docs/ if the change touches status, protocol, or threats. Record what was verified versus assumed. If the change genuinely does not belong in any doc, say so in one line and stop."),
   systemMessage: "Docs check: code is newer than CLAUDE.md."
 }'
