@@ -18,7 +18,15 @@ function build(): Cante {
       "product:read": "Read features and pricing.",
       "sandbox:preview": "Create and read your own sandbox previews (fixture output).",
     },
-    docs: `## API
+    apis: [
+      { type: "mcp", path: "/mcp", description: "Product info and sandbox previews as MCP tools." },
+      { type: "openapi", path: "/openapi.json", description: "The same operations over HTTP." },
+    ],
+    docs: `## MCP
+
+\`${origin}/mcp\` (Streamable HTTP). Send the access token to unlock the preview tools.
+
+## API
 
 - \`GET ${origin}/api/product\` (product:read)
 - \`POST ${origin}/api/previews\` with JSON \`{"prompt":"..."}\`, 500 characters at most (sandbox:preview)

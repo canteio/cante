@@ -40,7 +40,7 @@ test("discovery points only at this origin and advertises what is implemented", 
   const { cante } = setup();
   const meta = await (await cante.handle(new Request(origin + "/.well-known/oauth-authorization-server"))).json();
   assert.deepEqual(meta.agent_auth.identity_types_supported, ["anonymous"]);
-  assert.deepEqual(meta.grant_types_supported, [JWT_BEARER_GRANT]);
+  assert.deepEqual(meta.grant_types_supported, [JWT_BEARER_GRANT, "refresh_token"]);
   assert.equal(meta.agent_auth.claim_endpoint, undefined);
   assert.ok(meta.token_endpoint.startsWith(origin));
 });
@@ -132,4 +132,28 @@ test("events carry no secrets", async () => {
 test("insecure configuration fails at startup", () => {
   assert.throws(() => setup({ origin: "http://app.example.com" }), /https/);
   assert.throws(() => setup({ secret: "short" }), /32 bytes/);
+});
+
+test("refresh tokens are single use, keep their scopes and are not access tokens", async () => {
+  const t = setup();
+  const { identity_assertion } = await (await t.register()).json();
+  const first = await (await t.exchange(identity_assertion, { scope: "read" })).json();
+  assert.equal(await t.status(first.refresh_token), 401);
+  const refresh = (extra = "") =>
+    t.post("/oauth2/token", `grant_type=refresh_token&refresh_token=${first.refresh_token}${extra}`);
+  const results = await Promise.all([refresh(), refresh(), refresh()]);
+  assert.deepEqual(results.map((r) => r.status).sort(), [200, 400, 400]);
+  const next = await results.find((r) => r.ok)!.json();
+  assert.equal(next.scope, "read");
+});
+
+test("llms.txt and poppy.json list the configured APIs", async () => {
+  const get = async (cante: ReturnType<typeof setup>["cante"], path: string) =>
+    cante.handle(new Request(origin + path));
+  assert.equal((await get(setup().cante, "/.well-known/poppy.json")).status, 404);
+  const { cante } = setup({ apis: [{ type: "mcp", path: "/mcp", description: "Tools." }] });
+  const doc = await (await get(cante, "/.well-known/poppy.json")).json();
+  assert.equal(doc.organization.domain, "app.example.com");
+  assert.equal(doc.apis[0].url, `${origin}/mcp`);
+  assert.match(await (await get(cante, "/llms.txt")).text(), /\/auth\.md[\s\S]*\/mcp/);
 });

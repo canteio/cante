@@ -15,11 +15,21 @@ Do not claim conformance until it has been checked against the specification.
 | `/.well-known/oauth-authorization-server` | Server metadata with the `agent_auth` block |
 | `/auth.md` | Instructions an agent can read |
 | `POST /agent/identity` | `{"type":"anonymous"}` returns `identity_assertion` |
-| `POST /oauth2/token` | Assertion to short-lived access token; repeat to reauthenticate |
+| `POST /oauth2/token` | Assertion (or single-use refresh token) to short-lived access token |
 | `POST /oauth2/revoke` | A token ends that token; an assertion closes the account |
+| `/llms.txt` | Pointers to `auth.md` and the listed APIs |
+| `/.well-known/poppy.json` | Poppy 1.0 discovery of MCP and OpenAPI (when `apis` is set) |
+| `/mcp`, `/openapi.json` | Demo app only, not part of the packages |
 
 Not implemented: the claim ceremony, ID-JAG and `service_auth` registration, events, proof of
-possession, MCP, Poppy, and a browser sign-in button.
+possession.
+
+## Poppy (discovery only)
+
+Poppy is from Sierra and Meta. We publish `poppy.json` with sign-in disabled. **Not implemented:**
+verifying `Poppy-Session` headers, user sign-in, DPoP, conversations and browser join. The shape was
+read from the community SDK `@descope/poppy-agent` 2.0.0, which the end-to-end test uses to discover
+the demo and list its MCP tools signed out. That is not a conformance result.
 
 ## Credentials
 
@@ -50,7 +60,8 @@ possession, MCP, Poppy, and a browser sign-in button.
 
 ## Verification so far
 
-- Unit tests, and an end-to-end test with the bundled client against the Next.js demo.
+- Unit tests, and end-to-end tests against the Next.js demo with the bundled client, the official MCP
+  client and the Poppy SDK above.
 - The SQL migration on local Postgres 16. The Supabase JavaScript adapter is type-checked only; it
   has not run against a Supabase project.
 - Not done: a real AI agent runtime, security review, PeakMV integration.

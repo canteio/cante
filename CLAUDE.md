@@ -17,7 +17,7 @@ do not restore or extend it.
 | Agent-side discovery client | `packages/core/src/client.ts` |
 | Next.js Route Handler adapter | `packages/nextjs/` |
 | Supabase store and SQL migration | `packages/supabase/` |
-| Demo app | `examples/nextjs-demo/` |
+| Demo app: login page at `/login`, MCP at `/mcp`, OpenAPI | `examples/nextjs-demo/` |
 | End-to-end test | `tests/e2e/` |
 
 ## Commands

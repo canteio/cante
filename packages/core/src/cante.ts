@@ -17,6 +17,8 @@ export interface CanteConfig {
   scopes: Record<string, string>;
   /** Extra markdown appended to /auth.md, e.g. the endpoints each scope unlocks. */
   docs?: string;
+  /** MCP servers and OpenAPI documents to list in llms.txt and poppy.json. */
+  apis?: { type: "mcp" | "openapi"; path: string; description: string }[];
   accountTtlSeconds?: number;
   tokenTtlSeconds?: number;
   limits?: {
@@ -111,6 +113,8 @@ export function createCante(config: CanteConfig) {
     resourceMetadata: "/.well-known/oauth-protected-resource",
     serverMetadata: "/.well-known/oauth-authorization-server",
     authMd: "/auth.md",
+    llmsTxt: "/llms.txt",
+    poppy: "/.well-known/poppy.json",
     identity: "/agent/identity",
     token: "/oauth2/token",
     revoke: "/oauth2/revoke",
@@ -118,6 +122,8 @@ export function createCante(config: CanteConfig) {
   const url = (path: string) => origin + path;
   const challenge = (extra = "") =>
     `Bearer resource_metadata="${url(paths.resourceMetadata)}"${extra}`;
+
+  const refreshAudience = url(paths.token);
 
   const resourceMetadata = () => ({
     resource: origin,
@@ -132,13 +138,32 @@ export function createCante(config: CanteConfig) {
     token_endpoint: url(paths.token),
     revocation_endpoint: url(paths.revoke),
     scopes_supported: scopeNames,
-    grant_types_supported: [JWT_BEARER_GRANT],
+    grant_types_supported: [JWT_BEARER_GRANT, "refresh_token"],
+    protected_resources: [origin],
     token_endpoint_auth_methods_supported: ["none"],
     agent_auth: {
       skill: url(paths.authMd),
       identity_endpoint: url(paths.identity),
       identity_types_supported: ["anonymous"],
     },
+  });
+
+  const apis = config.apis ?? [];
+
+  const llmsTxt = () => `# ${config.serviceName}
+
+> AI agents can create their own restricted account here. No human sign-up or API key.
+
+- [Agent registration and authentication](${url(paths.authMd)})
+${apis.map((a) => `- [${a.type === "mcp" ? "MCP server" : "OpenAPI"}](${url(a.path)}): ${a.description}`).join("\n")}
+`;
+
+  // Poppy 1.0 discovery only: no user sign-in, and Poppy-Session headers are not verified.
+  const poppy = () => ({
+    protocol_version: "1.0",
+    organization: { domain: new URL(origin).host, name: config.serviceName },
+    auth: { disabled: true },
+    apis: apis.map((a) => ({ type: a.type, url: url(a.path), description: a.description })),
   });
 
   const authMd = () => `# auth.md
@@ -168,7 +193,7 @@ grant_type=${JWT_BEARER_GRANT}&assertion=<identity_assertion>
 \`\`\`
 
 Send it as \`Authorization: Bearer <access_token>\`. When it expires (${tokenTtl}s), repeat this
-step with the same assertion. Do not register again.
+step with the same assertion (or use \`grant_type=refresh_token\`). Do not register again.
 
 ## 3. Scopes
 
@@ -272,22 +297,39 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
   async function token(request: Request): Promise<Response> {
     const params = await form(request);
     if (!params) return oauthError("invalid_request", "body too large", 413);
-    if (params.get("grant_type") !== JWT_BEARER_GRANT) {
-      return oauthError("unsupported_grant_type", `use ${JWT_BEARER_GRANT}`);
+    const grant = params.get("grant_type");
+    if (grant !== JWT_BEARER_GRANT && grant !== "refresh_token") {
+      return oauthError("unsupported_grant_type", `use ${JWT_BEARER_GRANT} or refresh_token`);
     }
     const resource = params.get("resource");
     if (resource !== null && resource.replace(/\/$/, "") !== origin) {
       return oauthError("invalid_target", "unknown resource");
     }
-    const subject = await assertionSubject(params.get("assertion") ?? "");
+
+    let subject: string | null = null;
+    let allowed = scopeNames;
+    if (grant === JWT_BEARER_GRANT) {
+      subject = await assertionSubject(params.get("assertion") ?? "");
+    } else {
+      const record = await store.getToken(hash(params.get("refresh_token") ?? ""));
+      if (record && record.audience === refreshAudience && record.expiresAt > now()) {
+        // The store's atomic counter makes each refresh token single use.
+        const once = { key: `refresh:${record.hash}`, max: 1, windowSeconds: accountTtl };
+        if (await store.consume([once], now())) {
+          await store.deleteToken(record.hash);
+          subject = record.accountId;
+          allowed = record.scopes;
+        }
+      }
+    }
     const account = subject ? await activeAccount(subject) : null;
-    if (!account) return oauthError("invalid_grant", "assertion is invalid, expired or revoked");
+    if (!account) return oauthError("invalid_grant", "grant is invalid, expired or revoked");
 
     const requested = params.get("scope")?.split(" ").filter(Boolean);
-    if (requested?.some((s) => !scopeNames.includes(s))) {
+    if (requested?.some((s) => !allowed.includes(s))) {
       return oauthError("invalid_scope", "scope is not available to this account");
     }
-    const scopes = requested?.length ? requested : scopeNames;
+    const scopes = requested?.length ? requested : allowed;
 
     const time = now();
     const quota = {
@@ -308,12 +350,22 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
       audience: origin,
       expiresAt,
     });
+    // Stored under a different audience, so it can never be used as an access token.
+    const refreshToken = `cante_rt_${randomBytes(32).toString("base64url")}`;
+    await store.saveToken({
+      hash: hash(refreshToken),
+      accountId: account.id,
+      scopes,
+      audience: refreshAudience,
+      expiresAt: account.expiresAt,
+    });
     config.onEvent?.({ type: "token.issued", accountId: account.id });
     return json({
       access_token: accessToken,
       token_type: "Bearer",
       expires_in: Math.floor((expiresAt - time) / 1000),
       scope: scopes.join(" "),
+      refresh_token: refreshToken,
     });
   }
 
@@ -347,6 +399,10 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
       [paths.authMd]: () =>
         new Response(authMd(), { headers: { "content-type": "text/markdown; charset=utf-8" } }),
     };
+    const text = (body: string) =>
+      new Response(body, { headers: { "content-type": "text/markdown; charset=utf-8" } });
+    get[paths.llmsTxt] = () => text(llmsTxt());
+    if (apis.length) get[paths.poppy] = () => json(poppy());
     const post: Record<string, (r: Request) => Promise<Response>> = {
       [paths.identity]: register,
       [paths.token]: token,

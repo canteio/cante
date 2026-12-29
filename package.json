@@ -8,7 +8,7 @@
     "typecheck": "pnpm build && pnpm -r typecheck",
     "test": "pnpm build && node --import tsx --test packages/*/test/*.test.ts",
     "test:sql": "packages/supabase/test/sql.sh",
-    "test:e2e": "pnpm build && pnpm --filter nextjs-demo build && node --import tsx --test tests/e2e/*.test.ts",
+    "test:e2e": "pnpm build && pnpm --filter nextjs-demo build && node --import tsx --test --test-concurrency=1 tests/e2e/*.test.ts",
     "demo": "pnpm build && pnpm --filter nextjs-demo dev"
   },
   "devDependencies": {
