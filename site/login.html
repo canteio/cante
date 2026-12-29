@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in to Cante</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="center">
+  <div class="card">
+    <a class="logo" href="/">cante</a>
+    <h1>Log in</h1>
+    <button class="button big" data-reveal>Log in with AI agent</button>
+
+    <div class="prompt" data-panel hidden>
+      <p>Copy this and paste it to your agent. It does the rest.</p>
+      <code data-prompt></code>
+      <button data-copy>Copy</button>
+    </div>
+  </div>
+
+  <p class="muted">Paste this to your AI agent and it signs you in.</p>
+  <script src="/prompt.js"></script>
+</body>
+</html>
