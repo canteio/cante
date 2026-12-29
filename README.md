@@ -29,6 +29,8 @@ pnpm test:sql   # migration, Postgres store, limits and grants on a local Postgr
 pnpm demo       # login page at http://localhost:3000/login, agent instructions at /llms.txt
 ```
 
+To host the demo, see [deploying](docs/deploy.md).
+
 ## The big idea
 
 The internet was designed around human users. Websites ask people to visit a signup page, enter an email address, verify it, authenticate with Google, choose a plan, and sometimes retrieve an API key.

@@ -33,11 +33,6 @@ create table public.cante_counters (
 alter table public.cante_accounts enable row level security;
 alter table public.cante_tokens enable row level security;
 alter table public.cante_counters enable row level security;
-revoke all on public.cante_accounts, public.cante_tokens, public.cante_counters
-  from anon, authenticated;
-grant select, insert, update, delete
-  on public.cante_accounts, public.cante_tokens, public.cante_counters to service_role;
-
 -- Spend one unit from every limit, or none. Row locks make this safe across instances.
 create function public.cante_consume(limits jsonb, at_ms bigint)
 returns boolean
@@ -76,5 +71,25 @@ exception
 end;
 $$;
 
-revoke all on function public.cante_consume(jsonb, bigint) from public, anon, authenticated;
-grant execute on function public.cante_consume(jsonb, bigint) to service_role;
+revoke all on function public.cante_consume(jsonb, bigint) from public;
+
+-- Supabase has browser-facing roles; plain Postgres (Neon and others) does not.
+do $$
+declare
+  role_name text;
+begin
+  foreach role_name in array array['anon', 'authenticated'] loop
+    if exists (select 1 from pg_roles where rolname = role_name) then
+      execute format(
+        'revoke all on public.cante_accounts, public.cante_tokens, public.cante_counters from %I',
+        role_name);
+      execute format('revoke all on function public.cante_consume(jsonb, bigint) from %I', role_name);
+    end if;
+  end loop;
+  if exists (select 1 from pg_roles where rolname = 'service_role') then
+    grant select, insert, update, delete
+      on public.cante_accounts, public.cante_tokens, public.cante_counters to service_role;
+    grant execute on function public.cante_consume(jsonb, bigint) to service_role;
+  end if;
+end;
+$$;

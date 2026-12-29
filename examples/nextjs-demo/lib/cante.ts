@@ -6,16 +6,30 @@ import pg from "pg";
 // Kept on globalThis so every route (and dev reload) shares one store.
 const shared = globalThis as { cante?: Cante };
 
+/** APP_ORIGIN wins; otherwise the stable Vercel URL for this environment. */
+function publicOrigin() {
+  if (process.env.APP_ORIGIN) return process.env.APP_ORIGIN;
+  const host =
+    process.env.VERCEL_ENV === "production"
+      ? process.env.VERCEL_PROJECT_PRODUCTION_URL
+      : process.env.VERCEL_BRANCH_URL;
+  return host ? `https://${host}` : "http://localhost:3000";
+}
+
 function build(): Cante {
-  const origin = process.env.APP_ORIGIN ?? "http://localhost:3000";
+  const origin = publicOrigin();
   const local = new URL(origin).hostname === "localhost";
   const database = process.env.DATABASE_URL;
+  // Serverless copies do not share memory, so a hosted app cannot use the memory store.
+  if (process.env.VERCEL && !database) throw new Error("set DATABASE_URL and CANTE_SECRET");
   // With a database, accounts outlive restarts, so the signing secret must too.
   const secret =
     process.env.CANTE_SECRET ?? (local && !database ? randomBytes(32).toString("hex") : "");
   return createCante({
     origin,
     secret,
+    // Vercel's proxy sets this header. It only feeds a rate limit, never identity.
+    clientKey: process.env.VERCEL ? (request) => request.headers.get("x-real-ip") : undefined,
     // Without DATABASE_URL (development only) every account is lost on restart.
     store: database ? postgresStore(new pg.Pool({ connectionString: database })) : memoryStore(),
     claim: {
@@ -44,4 +58,7 @@ function build(): Cante {
   });
 }
 
-export const cante = (shared.cante ??= build());
+// Built on first use, so `next build` does not need the runtime secrets.
+export const cante = new Proxy({} as Cante, {
+  get: (_, property) => (shared.cante ??= build())[property as keyof Cante],
+});
