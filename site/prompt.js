@@ -1,5 +1,5 @@
 const installPrompt =
-  "Read https://github.com/canteio/cante and its docs. Help me integrate Cante into my app as a separate restricted agent onboarding path, using my existing auth and data store. Ask before changing or deploying anything.";
+  "Read https://github.com/canteio/cante/blob/main/docs/setup.md and follow it to add Cante to my app as a separate, restricted way for AI agents to sign up, using my existing login and database. Ask before changing or deploying anything.";
 
 for (const el of document.querySelectorAll("[data-install-prompt]")) el.textContent = installPrompt;
 for (const button of document.querySelectorAll("[data-copy]")) {

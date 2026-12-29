@@ -1,0 +1,132 @@
+# Add Cante to an app (for coding agents)
+
+You are adding a separate sign-in for AI agents to someone's existing app. Their own login, users
+and data stay exactly as they are. Follow these steps in order and ask the person before you
+change anything they didn't ask for, add a database, or deploy.
+
+Cante is an early preview. The protocol is the experimental anonymous flow of auth.md. Tell the
+person that, and don't call the result certified or conformant.
+
+## 1. Check the app
+
+- **Next.js App Router:** use `@cante/core` and `@cante/nextjs` as below.
+- **Anything with web `Request`/`Response` (Hono, Remix, SvelteKit, Bun, Deno, Workers):** use
+  `@cante/core` only and send the Cante paths in step 4 to `cante.handle(request)`.
+- **Express or similar:** ask the person before adding a Request adapter. Cante has none built in.
+
+Ask the person which features an agent should reach without a human login. Start with one
+read-only thing. Never expose admin routes or another user's data.
+
+## 2. Install
+
+Once the packages are on npm:
+
+```sh
+npm install @cante/core @cante/nextjs
+```
+
+Until then, build them from source and install the tarballs in one command:
+
+```sh
+git clone https://github.com/canteio/cante && cd cante
+pnpm install --frozen-lockfile && pnpm build
+pnpm --filter "./packages/*" pack --pack-destination ../cante-packages
+cd <their app> && npm install ../cante-packages/cante-core-*.tgz ../cante-packages/cante-nextjs-*.tgz
+```
+
+## 3. Create one Cante instance
+
+`lib/cante.ts`:
+
+```ts
+import { createCante, memoryStore } from "@cante/core";
+
+export const cante = createCante({
+  origin: process.env.APP_ORIGIN ?? "http://localhost:3000", // exact public origin, no path
+  secret: process.env.CANTE_SECRET!, // 32+ random bytes: openssl rand -hex 32
+  store: memoryStore(), // local only; see step 6 for production
+  serviceName: "Their app name",
+  scopes: {
+    "notes:read": "Read public notes.", // what a new agent may do, in plain words
+  },
+});
+```
+
+Put `CANTE_SECRET` in their environment, never in code or git. Changing it signs every agent out.
+
+## 4. Add the Cante routes
+
+Each of these paths needs a route that hands the request to Cante. In Next.js, every one is the
+same two lines in `app/<path>/route.ts`:
+
+```ts
+import { canteRoutes } from "@cante/nextjs";
+import { cante } from "@/lib/cante";
+
+export const dynamic = "force-dynamic";
+export const { GET, POST } = canteRoutes(cante);
+```
+
+Paths:
+
+- `/.well-known/oauth-protected-resource`
+- `/.well-known/oauth-authorization-server`
+- `/auth.md`
+- `/llms.txt`
+- `/agent/identity`
+- `/oauth2/token`
+- `/oauth2/revoke`
+- `/.well-known/poppy.json` only if you pass `apis`
+- `/agent/identity/claim` only if you set up approval (step 7)
+
+## 5. Protect the features agents may use
+
+Wrap only those routes. Cante checks the token, scope and rate limit before your code runs:
+
+```ts
+import { withAgent } from "@cante/nextjs";
+import { cante } from "@/lib/cante";
+
+export const GET = withAgent(cante, "notes:read", async (request, agent) => {
+  // agent.accountId is the agent's own account. Key any data it creates on this.
+  return Response.json(await listPublicNotes());
+});
+```
+
+Anything that costs money (AI generation, email, storage) also needs a global cap in their code.
+
+## 6. Use a real store in production
+
+`memoryStore()` loses everything on restart and does not work on serverless hosts. For production,
+ask the person which database to use:
+
+- **Postgres (Supabase, Neon, RDS and others):** install `@cante/supabase` and `pg`, run
+  `packages/supabase/sql/001_cante.sql` once, then `store: postgresStore(pool)` with a server-only
+  connection string. On Supabase also pass its CA certificate.
+- **Another database:** implement the `Store` interface in `@cante/core`. Its `consume` must be
+  atomic across servers, and every method must throw when the database fails.
+
+## 7. Optional: let a person approve an agent
+
+Only add this if the app has a real login. Set `claim` in step 3, add the `/agent/identity/claim`
+route, and build a page at `claim.verificationPath` that only signed-in users can reach. It asks
+for the 6-digit code and calls `cante.lookupClaim(code, userId)` then
+`cante.decideClaim(code, userId, approve)` from a CSRF-protected form. Never put the code in a
+link. See `examples/nextjs-demo/app/claim` for a working page.
+
+## 8. Check it works
+
+Run the app, then from the Cante repo:
+
+```sh
+curl -s http://localhost:3000/auth.md
+curl -s -X POST http://localhost:3000/agent/identity -H 'content-type: application/json' -d '{"type":"anonymous"}'
+```
+
+The first prints instructions that name their origin. The second returns an `identity_assertion`.
+Exchange it at `/oauth2/token` as `auth.md` describes, call the protected route with
+`Authorization: Bearer <access_token>`, and check that calling it without a token returns 401.
+Don't print tokens or assertions in logs or to the person.
+
+Then tell the person what you added, which scopes an agent gets, and what's left before deploy
+(secret, store, `APP_ORIGIN`).

@@ -38,6 +38,32 @@
         </ol>
       </section>
 
+      <section>
+        <h2>What it looks like</h2>
+        <p>One file sets it up. Then you wrap the routes agents are allowed to use:</p>
+        <pre><code>import { createCante, memoryStore } from "@cante/core";
+import { withAgent } from "@cante/nextjs";
+
+export const cante = createCante({
+  origin: "https://yourapp.com",
+  secret: process.env.CANTE_SECRET,
+  store: memoryStore(),
+  serviceName: "Your app",
+  scopes: { "notes:read": "Read public notes." },
+});
+
+// app/api/notes/route.ts
+export const GET = withAgent(cante, "notes:read", (request, agent) =&gt;
+  Response.json({ notes: [], agent: agent.accountId })
+);</code></pre>
+      </section>
+
+      <section>
+        <h2>Why not just use WorkOS?</h2>
+        <p>WorkOS wrote auth.md. If your app already runs on WorkOS, use theirs. Cante is for everyone else:
+          it's free, it runs inside your own app, and it works next to whatever login you already have.</p>
+      </section>
+
       <section id="add">
         <h2>Add Cante to your app</h2>
         <p>Paste this into your coding agent, like Claude Code or Cursor:</p>
@@ -46,8 +72,8 @@
           <button class="copy-button" type="button" data-copy>Copy</button>
           <span class="sr-only" data-copy-status role="status"></span>
         </div>
-        <p class="muted">The packages aren't on npm yet, so for now it works from GitHub.
-          <a href="https://github.com/canteio/cante/blob/main/docs/integration.md">Read the guide</a>.</p>
+        <p class="muted">Your agent follows <a href="https://github.com/canteio/cante/blob/main/docs/setup.md">the setup guide</a>.
+          The packages aren't on npm yet, so for now it installs them from GitHub.</p>
       </section>
 
       <section>

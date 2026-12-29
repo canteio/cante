@@ -1,9 +1,24 @@
 {
   "name": "@cante/supabase",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "description": "Postgres store for Cante. Works with Supabase, Neon and plain Postgres.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/canteio/cante.git",
+    "directory": "packages/supabase"
+  },
+  "homepage": "https://github.com/canteio/cante#readme",
+  "keywords": [
+    "ai-agents",
+    "auth.md",
+    "oauth",
+    "agent-auth"
+  ],
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -11,12 +26,17 @@
     }
   },
   "files": [
+    "README.md",
     "dist",
     "sql"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "prepublishOnly": "pnpm build"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "dependencies": {
     "@cante/core": "workspace:*"

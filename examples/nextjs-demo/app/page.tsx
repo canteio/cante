@@ -4,6 +4,22 @@ import { installPrompt } from "./demo-prompts";
 
 const repo = "https://github.com/canteio/cante";
 
+const snippet = `import { createCante, memoryStore } from "@cante/core";
+import { withAgent } from "@cante/nextjs";
+
+export const cante = createCante({
+  origin: "https://yourapp.com",
+  secret: process.env.CANTE_SECRET,
+  store: memoryStore(),
+  serviceName: "Your app",
+  scopes: { "notes:read": "Read public notes." },
+});
+
+// app/api/notes/route.ts
+export const GET = withAgent(cante, "notes:read", (request, agent) =>
+  Response.json({ notes: [], agent: agent.accountId })
+);`;
+
 export default function Home() {
   return (
     <div className="site-shell">
@@ -38,13 +54,27 @@ export default function Home() {
           </ol>
         </section>
 
+        <section>
+          <h2>What it looks like</h2>
+          <p>One file sets it up. Then you wrap the routes agents are allowed to use:</p>
+          <pre><code>{snippet}</code></pre>
+        </section>
+
+        <section>
+          <h2>Why not just use WorkOS?</h2>
+          <p>
+            WorkOS wrote auth.md. If your app already runs on WorkOS, use theirs. Cante is for everyone else:
+            it&apos;s free, it runs inside your own app, and it works next to whatever login you already have.
+          </p>
+        </section>
+
         <section id="add">
           <h2>Add Cante to your app</h2>
           <p>Paste this into your coding agent, like Claude Code or Cursor:</p>
           <CopyPrompt prompt={installPrompt} />
           <p className="muted">
-            The packages aren&apos;t on npm yet, so for now it works from GitHub.{" "}
-            <a href={`${repo}/blob/main/docs/integration.md`}>Read the guide</a>.
+            Your agent follows <a href={`${repo}/blob/main/docs/setup.md`}>the setup guide</a>. The packages
+            aren&apos;t on npm yet, so for now it installs them from GitHub.
           </p>
         </section>
 

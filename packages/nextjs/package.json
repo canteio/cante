@@ -1,11 +1,43 @@
 {
   "name": "@cante/nextjs",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "description": "Next.js App Router helpers for Cante: route handlers and a withAgent wrapper.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/canteio/cante.git",
+    "directory": "packages/nextjs"
+  },
+  "homepage": "https://github.com/canteio/cante#readme",
+  "keywords": [
+    "ai-agents",
+    "auth.md",
+    "oauth",
+    "agent-auth"
+  ],
   "type": "module",
-  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
-  "files": ["dist"],
-  "scripts": { "build": "tsc -p tsconfig.json", "typecheck": "tsc -p tsconfig.json --noEmit" },
-  "dependencies": { "@cante/core": "workspace:*" }
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "README.md",
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "prepublishOnly": "pnpm build"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@cante/core": "workspace:*"
+  }
 }
