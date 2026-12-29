@@ -36,6 +36,17 @@ jobs:
       - run: pnpm typecheck
       # Builds dist/ too, so publishing below runs no package scripts while the token is set.
       - run: pnpm test
+      # Shows who the token belongs to and what it can reach. Never prints the token.
+      - name: Check npm access
+        run: |
+          echo "registry: $(npm config get registry)"
+          echo ".npmrc lines (token hidden):"
+          sed -E 's/(_authToken=).*/\1<hidden>/' "$NPM_CONFIG_USERCONFIG"
+          echo "--- npm whoami"; npm whoami || true
+          echo "--- npm org ls canteio"; npm org ls canteio || true
+          echo "--- npm access list packages @canteio"; npm access list packages @canteio || true
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
       # pnpm skips private packages (the demo) and versions already on npm.
       - name: Publish
         run: pnpm -r --filter "./packages/*" publish --access public --no-git-checks --ignore-scripts ${{ inputs.dry_run && '--dry-run' || '' }}
