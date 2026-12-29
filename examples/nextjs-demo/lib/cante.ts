@@ -16,6 +16,15 @@ function publicOrigin() {
   return host ? `https://${host}` : "http://localhost:3000";
 }
 
+function pool(connectionString: string) {
+  const ca = process.env.DATABASE_CA;
+  // Supabase signs with its own CA. Without it the connection would not be verifiably encrypted.
+  if (!ca && /\.supabase\.(co|com)$/.test(new URL(connectionString).hostname)) {
+    throw new Error("set DATABASE_CA to your Supabase project's SSL certificate");
+  }
+  return new pg.Pool({ connectionString, ssl: ca ? { ca } : undefined, max: 3 });
+}
+
 function build(): Cante {
   const origin = publicOrigin();
   const local = new URL(origin).hostname === "localhost";
@@ -31,7 +40,7 @@ function build(): Cante {
     // Vercel's proxy sets this header. It only feeds a rate limit, never identity.
     clientKey: process.env.VERCEL ? (request) => request.headers.get("x-real-ip") : undefined,
     // Without DATABASE_URL (development only) every account is lost on restart.
-    store: database ? postgresStore(new pg.Pool({ connectionString: database })) : memoryStore(),
+    store: database ? postgresStore(pool(database)) : memoryStore(),
     claim: {
       verificationPath: "/claim",
       scopes: { "owner:read": "See who approved you, and get a larger preview quota." },

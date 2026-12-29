@@ -2,12 +2,15 @@
 
 1. In the Vercel project, set **Root Directory** to `examples/nextjs-demo` (Settings, Build and
    Deployment). Keep "Include files outside the root directory" on.
-2. Add a Postgres database, for example Neon from the project's **Storage** tab. It must provide
-   `DATABASE_URL`. Use a database that holds nothing else.
-3. Run `packages/supabase/sql/001_cante.sql` once in the database's SQL editor. Despite the folder
-   name, it works on any Postgres.
-4. Add the environment variable `CANTE_SECRET`: the output of `openssl rand -hex 32`. Apply it and
-   `DATABASE_URL` to Preview (and Production if used).
+2. In Supabase, open the **SQL Editor** and run `packages/supabase/sql/001_cante.sql` once. Use a
+   project that holds nothing else.
+3. In Vercel, add these environment variables for Preview (and Production if used):
+   - `DATABASE_URL`: Supabase's **Connect** button, **Transaction pooler** string, with your database
+     password filled in. Do not add `sslmode` to it.
+   - `DATABASE_CA`: the whole certificate from Supabase **Database settings, SSL Configuration,
+     Download certificate**.
+   - `CANTE_SECRET`: the output of `openssl rand -hex 32`.
+4. Never commit these values or paste them into a chat.
 5. Redeploy. Use the branch URL (or set `APP_ORIGIN` to the exact URL you give agents).
 6. Agents cannot pass Vercel's login wall. Turn **Deployment Protection** off for this project, or
    test on a domain it does not cover.
