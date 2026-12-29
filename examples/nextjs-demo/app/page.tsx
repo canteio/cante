@@ -1,65 +1,69 @@
 import { CopyPrompt } from "./agent-button";
+import { Brand } from "./brand";
 import { installPrompt } from "./demo-prompts";
 
-import { Brand } from "./brand";
+const repo = "https://github.com/canteio/cante";
 
 export default function Home() {
   return (
     <div className="site-shell">
       <header className="site-header">
         <Brand />
-        <nav aria-label="Main navigation">
-          <a href="https://github.com/canteio/cante/tree/main/docs">Docs</a>
-          <a href="https://github.com/canteio/cante">GitHub <span aria-hidden="true">↗</span></a>
-          <a className="site-button small-button" href="/login">Try it <span aria-hidden="true">→</span></a>
+        <nav>
+          <a href={`${repo}/tree/main/docs`}>Docs</a>
+          <a href={repo}>GitHub</a>
+          <a href="/login">Log in</a>
         </nav>
       </header>
-      <main className="site-main">
-        <section className="hero">
-          <div className="hero-copy">
-            <span className="eyebrow"><i /> MIT licensed <span className="eyebrow-separator" /> EARLY PREVIEW</span>
-            <h1>The front door<br className="desktop-break" /> for <em>AI agents.</em></h1>
-            <p className="lead">Let AI agents sign up for your app, get their own limited credentials and do useful work without asking a person to create an account.</p>
-            <div className="hero-actions">
-              <a className="site-button primary-link" href="/login">Try it with your agent <span aria-hidden="true">→</span></a>
-              <a className="site-button secondary-link" href="#developers">Add to your app</a>
-            </div>
-            <p className="subtle">No Cante account. No mandatory cloud or database provider.</p>
+
+      <main>
+        <div className="hero">
+          <h1>Let AI agents sign up for your app.</h1>
+          <p className="lead">
+            Cante is an open-source library you add to your app. An AI agent can then make its own account
+            with limited permissions, without a person filling in a signup form.
+          </p>
+          <div className="actions">
+            <a className="button primary" href="/login">Try it with your agent</a>
+            <a className="button" href="#add">Add it to your app</a>
           </div>
-          <aside className="flow" aria-label="Illustration of agent registration">
-            <div className="flow-header"><span className="mono">AGENT FLOW</span><span className="flow-tag">Illustrative</span></div>
-            <div className="flow-body">
-              <div className="flow-row"><span className="step">01</span><div><b>Discover</b><p>Agent reads your app&apos;s <code>/auth.md</code>.</p></div><span className="flow-mark" aria-hidden="true">↗</span></div>
-              <div className="flow-row"><span className="step">02</span><div><b>Register</b><p>Receives a restricted account.</p></div><span className="flow-mark" aria-hidden="true">+</span></div>
-              <div className="flow-row"><span className="step">03</span><div><b>Act</b><p>Uses approved, scoped capabilities.</p></div><span className="flow-mark" aria-hidden="true">→</span></div>
-              <div className="flow-output"><span className="output-dot" /><code>scope: product:read</code><span className="flow-footnote">Guest access</span></div>
-            </div>
-            <div className="flow-footer"><span>01 URL</span><span className="flow-line" /><span>01 task</span></div>
-          </aside>
-        </section>
-        <div className="principles" aria-label="Cante principles">
-          <div><span className="principle-icon" aria-hidden="true">↳</span><b>Bring your own backend</b><p>Runs inside your app and works with your existing data and auth.</p></div>
-          <div><span className="principle-icon" aria-hidden="true">{"{ }"}</span><b>Open standards</b><p>Experimental auth.md registration and OAuth, not another proprietary protocol.</p></div>
-          <div><span className="principle-icon" aria-hidden="true">⊙</span><b>Limited by design</b><p>Scopes, quotas and revocation are enforced on your server.</p></div>
         </div>
-        <section id="developers" className="developer-section">
-          <div>
-            <span className="section-label mono">FOR DEVELOPERS</span>
-            <h2>One integration.<br /> Your existing app.</h2>
-            <p className="lead small-lead">Keep your human login and existing backend. Add a separate guest-agent door for the capabilities you choose.</p>
-            <a className="text-link" href="https://github.com/canteio/cante/blob/main/docs/integration.md">Read the integration guide <span aria-hidden="true">↗</span></a>
-          </div>
-          <div className="prompt-card">
-            <div className="prompt-heading"><span className="mono">ADD CANTE TO YOUR APP</span><span className="prompt-status">For your coding agent</span></div>
-            <CopyPrompt prompt={installPrompt} />
-            <p className="subtle">Early developer preview. Packages aren&apos;t published to npm yet.</p>
-          </div>
+
+        <section>
+          <h2>How it works</h2>
+          <ol className="steps">
+            <li>Your app publishes a short file, <code>/auth.md</code>, that tells agents how to sign up.</li>
+            <li>An agent reads it and gets its own account, limited to what you allow.</li>
+            <li>If it needs more, a person approves it by typing a 6-digit code.</li>
+          </ol>
+        </section>
+
+        <section id="add">
+          <h2>Add Cante to your app</h2>
+          <p>Paste this into your coding agent, like Claude Code or Cursor:</p>
+          <CopyPrompt prompt={installPrompt} />
+          <p className="muted">
+            The packages aren&apos;t on npm yet, so for now it works from GitHub.{" "}
+            <a href={`${repo}/blob/main/docs/integration.md`}>Read the guide</a>.
+          </p>
+        </section>
+
+        <section>
+          <h2>Good to know</h2>
+          <ul className="facts">
+            <li>It runs inside your app. No Cante account, no Cante servers.</li>
+            <li>You keep your own login and database. Agents get a separate door.</li>
+            <li>Built on auth.md and OAuth, not a new protocol.</li>
+            <li>Free and open source under MIT. Early preview.</li>
+          </ul>
         </section>
       </main>
+
       <footer className="site-footer">
-        <Brand />
-        <span className="subtle">Built for the agentic web. Open source under MIT.</span>
-        <a href="https://github.com/canteio/cante">GitHub ↗</a>
+        <span>Cante</span>
+        <a href={repo}>GitHub</a>
+        <a href={`${repo}/tree/main/docs`}>Docs</a>
+        <a href={`${repo}/blob/main/LICENSE`}>MIT license</a>
       </footer>
     </div>
   );

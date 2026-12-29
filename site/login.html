@@ -1,23 +1,27 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f5f0">
-  <title>Try Cante</title><link rel="stylesheet" href="/style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Try Cante with your agent</title>
+  <link rel="stylesheet" href="/style.css">
 </head>
-<body class="cante-auth">
+<body>
   <div class="auth-shell">
-    <a class="brand" href="/" aria-label="Cante home"><span class="brand-icon" aria-hidden="true"><i></i><i></i></span>cante<span class="brand-dot">.</span></a>
+    <a class="wordmark" href="/">Cante</a>
     <main class="auth-card">
-      <span class="eyebrow"><i></i> AGENT SANDBOX</span>
-      <h1>Try it with your agent.</h1>
-      <p>Your agent can register its own restricted account and complete a harmless sample task, without your personal login.</p>
-      <div class="notice"><b>Local demo available</b><p>This is the static website; a hosted demo server isn't enabled here yet. Run it locally without a Cante account or Supabase.</p></div>
-      <a class="site-button primary-link full-width" href="https://github.com/canteio/cante#try-it">Run the demo <span aria-hidden="true">↗</span></a>
-      <a class="site-button secondary-link full-width" href="https://github.com/canteio/cante/blob/main/docs/deploy.md">Hosted demo setup</a>
-      <p class="subtle auth-note">No paid generation or elevated account access in the sandbox.</p>
+      <h1>Try it with your agent</h1>
+      <p class="muted">Your agent makes its own limited account and does a small test task. You don't log in.</p>
+      <div class="notice">
+        <b>The live demo isn't online yet.</b>
+        <p>You can run it on your computer with no account or database:</p>
+      </div>
+      <pre><code>pnpm install
+pnpm demo</code></pre>
+      <p class="muted">Then open localhost:3000/login and paste the prompt it shows into your agent.</p>
+      <a class="button primary" href="https://github.com/canteio/cante#try-it">Get the code</a>
     </main>
-    <a class="subtle back-link" href="/">← Back to Cante</a>
+    <a class="back-link muted" href="/">Back to Cante</a>
   </div>
 </body>
 </html>

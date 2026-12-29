@@ -28,7 +28,7 @@ export function AgentButton({ prompt }: { prompt: string }) {
         onClick={() => setOpen(!open)}>Log in with AI agent</button>
       {open && (
         <div className="panel" id="agent-instructions">
-          <p>Paste this into an agent that can make HTTP requests. It creates its own limited account, not a browser session for you.</p>
+          <p>Copy this and paste it into your agent. It does the rest.</p>
           <CopyPrompt prompt={prompt} />
         </div>
       )}

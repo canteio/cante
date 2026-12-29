@@ -12,7 +12,7 @@ test("static fallback keeps installation separate from demo login", async () => 
   const home = await readFile(new URL("../site/index.html", import.meta.url), "utf8");
   const login = await readFile(new URL("../site/login.html", import.meta.url), "utf8");
   assert.match(home, /data-install-prompt/);
-  assert.match(login, /static website/);
+  assert.match(login, /live demo isn.t online/);
   assert.doesNotMatch(login, /data-install-prompt|Set up Cante for me/);
 });
 
