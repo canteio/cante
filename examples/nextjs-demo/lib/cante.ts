@@ -1,5 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { createCante, memoryStore, type Cante } from "@cante/core";
+import { postgresStore } from "@cante/supabase";
+import pg from "pg";
 
 // Kept on globalThis so every route (and dev reload) shares one store.
 const shared = globalThis as { cante?: Cante };
@@ -7,12 +9,19 @@ const shared = globalThis as { cante?: Cante };
 function build(): Cante {
   const origin = process.env.APP_ORIGIN ?? "http://localhost:3000";
   const local = new URL(origin).hostname === "localhost";
-  const secret = process.env.CANTE_SECRET ?? (local ? randomBytes(32).toString("hex") : "");
+  const database = process.env.DATABASE_URL;
+  // With a database, accounts outlive restarts, so the signing secret must too.
+  const secret =
+    process.env.CANTE_SECRET ?? (local && !database ? randomBytes(32).toString("hex") : "");
   return createCante({
     origin,
     secret,
-    // Development only. Deployments need a durable store such as @cante/supabase.
-    store: memoryStore(),
+    // Without DATABASE_URL (development only) every account is lost on restart.
+    store: database ? postgresStore(new pg.Pool({ connectionString: database })) : memoryStore(),
+    claim: {
+      verificationPath: "/claim",
+      scopes: { "owner:read": "See who approved you, and get a larger preview quota." },
+    },
     serviceName: "Cante demo",
     scopes: {
       "product:read": "Read features and pricing.",
@@ -30,7 +39,8 @@ function build(): Cante {
 
 - \`GET ${origin}/api/product\` (product:read)
 - \`POST ${origin}/api/previews\` with JSON \`{"prompt":"..."}\`, 500 characters at most (sandbox:preview)
-- \`GET ${origin}/api/previews/{id}\` (sandbox:preview)`,
+- \`GET ${origin}/api/previews/{id}\` (sandbox:preview)
+- \`GET ${origin}/api/me\` (owner:read, after approval)`,
   });
 }
 

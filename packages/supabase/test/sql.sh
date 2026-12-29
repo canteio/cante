@@ -26,4 +26,5 @@ for role in anon authenticated; do
   if q -c "set role $role; select * from public.cante_accounts" >/dev/null 2>&1; then echo "FAIL: $role can read"; exit 1; fi
   if q -c "set role $role; select public.cante_consume('[]', 0)" >/dev/null 2>&1; then echo "FAIL: $role can execute"; exit 1; fi
 done
+DATABASE_URL="postgres://postgres@/postgres?host=$dir" NODE_PATH= node "$here/postgres-flow.mjs"
 echo "PASS: 5/40 concurrent calls allowed, all-or-nothing budgets, browser roles refused"

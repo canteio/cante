@@ -3,8 +3,15 @@ create table public.cante_accounts (
   id text primary key,
   created_at timestamptz not null,
   expires_at timestamptz not null,
-  revoked_at timestamptz
+  revoked_at timestamptz,
+  owner_id text,
+  claim_hash text unique,
+  code_hash text,
+  code_expires_at timestamptz,
+  denied_at timestamptz
 );
+create index cante_accounts_owner on public.cante_accounts (owner_id);
+create index cante_accounts_code on public.cante_accounts (code_hash);
 
 create table public.cante_tokens (
   hash text primary key,

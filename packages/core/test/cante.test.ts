@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createCante, memoryStore, JWT_BEARER_GRANT, type CanteConfig } from "@cante/core";
+import { createCante, memoryStore, CLAIM_GRANT, JWT_BEARER_GRANT, type CanteConfig } from "@cante/core";
 
 const origin = "https://app.example.com";
 
@@ -156,4 +156,70 @@ test("llms.txt and poppy.json list the configured APIs", async () => {
   assert.equal(doc.organization.domain, "app.example.com");
   assert.equal(doc.apis[0].url, `${origin}/mcp`);
   assert.match(await (await get(cante, "/llms.txt")).text(), /\/auth\.md[\s\S]*\/mcp/);
+});
+
+const claim = { verificationPath: "/claim", scopes: { publish: "Publish." } };
+
+async function claimable(t: ReturnType<typeof setup>) {
+  const reg = await (await t.register()).json();
+  const old = await (await t.exchange(reg.identity_assertion)).json();
+  const ask = async () =>
+    (await (await t.post("/agent/identity/claim", JSON.stringify({ claim_token: reg.claim_token }))).json()).claim;
+  const poll = async () => {
+    t.advance(6);
+    return (await t.post("/oauth2/token", `grant_type=${CLAIM_GRANT}&claim_token=${reg.claim_token}`)).json();
+  };
+  return { reg, old, ask, poll };
+}
+
+test("a person approves an agent: more scopes, linked owner, old credentials retired", async () => {
+  const t = setup({ claim });
+  const a = await claimable(t);
+  const code = await a.ask();
+  assert.equal(code.verification_uri, `${origin}/claim`);
+  assert.equal((await a.poll()).error, "authorization_pending");
+  assert.equal(await t.cante.decideClaim(code.user_code, "person-1", true), true);
+  assert.equal(await t.status(a.old.access_token), 401);
+  assert.equal((await t.exchange(a.reg.identity_assertion)).status, 400);
+  const granted = await a.poll();
+  assert.equal(granted.scope, "read write publish");
+  const auth = await t.call(granted.access_token, "publish");
+  assert.ok(auth.ok);
+  assert.equal(auth.agent.ownerId, "person-1");
+  assert.equal(auth.agent.accountId, a.reg.registration_id);
+  assert.equal((await a.poll()).error, "invalid_grant", "claim token is single use");
+  assert.equal((await t.exchange(granted.identity_assertion)).status, 200);
+
+  assert.equal(await t.cante.revokeOwnedAgent("someone-else", a.reg.registration_id), false);
+  assert.equal((await t.cante.listAgents("person-1")).length, 1);
+  assert.equal(await t.cante.revokeOwnedAgent("person-1", a.reg.registration_id), true);
+  assert.equal(await t.status(granted.access_token), 401);
+});
+
+test("declined, expired, reused and guessed codes grant nothing", async () => {
+  const t = setup({ claim });
+  const denied = await claimable(t);
+  const first = await denied.ask();
+  assert.equal(await t.cante.decideClaim(first.user_code, "p", false), true);
+  assert.equal(await t.cante.decideClaim(first.user_code, "p", true), false);
+  assert.equal((await denied.poll()).error, "access_denied");
+
+  const late = await claimable(t);
+  const second = await late.ask();
+  t.advance(11 * 60);
+  assert.equal(await t.cante.decideClaim(second.user_code, "p", true), false);
+  assert.equal((await late.poll()).error, "expired_token");
+
+  const target = await claimable(t);
+  const third = await target.ask();
+  for (let i = 0; i < 10; i++) await t.cante.lookupClaim("000000x", "guesser");
+  assert.equal(await t.cante.lookupClaim(third.user_code, "guesser"), null, "guess limit");
+});
+
+test("two people cannot both claim one agent", async () => {
+  const t = setup({ claim });
+  const { ask } = await claimable(t);
+  const { user_code } = await ask();
+  const results = await Promise.all(["a", "b", "c"].map((p) => t.cante.decideClaim(user_code, p, true)));
+  assert.equal(results.filter(Boolean).length, 1);
 });

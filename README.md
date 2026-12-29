@@ -10,7 +10,9 @@ Think **Sign in with AI Agent**, with an equally important machine-to-machine pa
 
 **Status:** Early, unreleased rebuild. Anonymous agent registration, tokens, scopes and quotas work
 against the demo app in this repository, which also has a login page with
-**Sign in with AI Agent**, `llms.txt`, an MCP server and Poppy discovery (discovery only). Nothing is published to npm, no real AI agent host has been
+**Sign in with AI Agent**, `llms.txt`, an MCP server, Poppy discovery (discovery only) and an approval page
+at `/claim` where a person links an agent to themselves. Set `DATABASE_URL` and `CANTE_SECRET` after applying
+`packages/supabase/sql/001_cante.sql` to keep accounts in Supabase or Postgres. Nothing is published to npm, no real AI agent host has been
 tested yet, and the protocol is **experimental**: it has not been checked against the current auth.md
 specification. See [protocol and threat model](docs/protocol.md). Sections below describe the target;
 where they differ from the code, the code and that document are accurate.
@@ -23,7 +25,7 @@ Node 22+ and pnpm:
 pnpm install
 pnpm test       # unit tests
 pnpm test:e2e   # a fresh client, given only a URL, against the demo app
-pnpm test:sql   # Supabase migration, limits and grants on a local Postgres
+pnpm test:sql   # migration, Postgres store, limits and grants on a local Postgres
 pnpm demo       # login page at http://localhost:3000/login, agent instructions at /llms.txt
 ```
 

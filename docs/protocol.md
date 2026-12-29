@@ -14,14 +14,26 @@ Do not claim conformance until it has been checked against the specification.
 | `/.well-known/oauth-protected-resource` | Resource metadata |
 | `/.well-known/oauth-authorization-server` | Server metadata with the `agent_auth` block |
 | `/auth.md` | Instructions an agent can read |
-| `POST /agent/identity` | `{"type":"anonymous"}` returns `identity_assertion` |
+| `POST /agent/identity` | `{"type":"anonymous"}` returns `identity_assertion` and `claim_token` |
+| `POST /agent/identity/claim` | `claim_token` returns `user_code` and `verification_uri` |
 | `POST /oauth2/token` | Assertion (or single-use refresh token) to short-lived access token |
 | `POST /oauth2/revoke` | A token ends that token; an assertion closes the account |
 | `/llms.txt` | Pointers to `auth.md` and the listed APIs |
 | `/.well-known/poppy.json` | Poppy 1.0 discovery of MCP and OpenAPI (when `apis` is set) |
 | `/mcp`, `/openapi.json` | Demo app only, not part of the packages |
 
-Not implemented: the claim ceremony, ID-JAG and `service_auth` registration, events, proof of
+## Approval (claim)
+
+The agent shows the person a 6-digit code and a link. The person signs in to the app, types the code,
+sees the requested scopes and approves or declines. The agent polls `/oauth2/token` with the
+`urn:workos:agent-auth:grant-type:claim` grant. Approval links the account to that person, deletes its
+old tokens, rejects the old assertion and issues a new one. Codes last 10 minutes, one person can own
+an approval, and code entry is rate limited. The person can list and revoke their agents.
+
+Your app supplies the signed-in person's ID and CSRF protection. The demo's login lets anyone in and
+is restricted to localhost.
+
+Not implemented: ID-JAG and `service_auth` registration, events, proof of
 possession.
 
 ## Poppy (discovery only)
@@ -57,11 +69,16 @@ the demo and list its MCP tools signed out. That is not a conformance result.
 - Requests without a valid token are not rate limited; do that at your proxy.
 - Changing `secret` invalidates every assertion. There is no key rotation.
 - `cleanup()` runs only when the application calls it.
+- Someone can ask a victim to type a code for an agent they did not start. The page warns about it;
+  it cannot prevent it.
+- `postgresStore` assumes a server-side connection that owns the tables or is `service_role`.
+- Demo previews are kept in memory even when accounts are in Postgres.
 
 ## Verification so far
 
 - Unit tests, and end-to-end tests against the Next.js demo with the bundled client, the official MCP
   client and the Poppy SDK above.
-- The SQL migration on local Postgres 16. The Supabase JavaScript adapter is type-checked only; it
-  has not run against a Supabase project.
+- The migration and `postgresStore`, including approval and restart, on local Postgres 16. Not yet
+  run against a Supabase project.
+- The approval page in Chromium.
 - Not done: a real AI agent runtime, security review, PeakMV integration.

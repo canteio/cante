@@ -5,6 +5,16 @@ export interface AgentCredential {
   /** Secret. Store it somewhere protected and reuse it instead of registering again. */
   assertion: string;
   expiresAt: string;
+  /** Secret. Only used to ask a person for approval. */
+  claimToken?: string;
+}
+
+export interface ClaimRequest {
+  /** Show both to your user. */
+  userCode: string;
+  verificationUri: string;
+  /** Resolves once approved; throws if declined or the code expires. */
+  wait(): Promise<void>;
 }
 
 export interface Session {
@@ -12,6 +22,8 @@ export interface Session {
   scopes: string[];
   /** fetch for same-origin paths, with the access token attached and renewed once on 401. */
   fetch(path: string, init?: RequestInit): Promise<Response>;
+  /** Ask a person to approve this agent. On success the session gains their scopes. */
+  requestApproval(): Promise<ClaimRequest>;
 }
 
 /**
@@ -59,6 +71,7 @@ export async function connect(serviceUrl: string, saved?: AgentCredential): Prom
       origin,
       assertion: registration.identity_assertion,
       expiresAt: registration.assertion_expires,
+      claimToken: registration.claim_token,
     };
   }
 
@@ -67,15 +80,55 @@ export async function connect(serviceUrl: string, saved?: AgentCredential): Prom
       method: "POST",
       body: new URLSearchParams({
         grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
-        assertion: credential.assertion,
+        assertion: credential!.assertion,
         resource: origin,
       }),
     });
   let token = await exchange();
 
-  return {
+  const session: Session = {
     credential,
     scopes: String(token.scope ?? "").split(" "),
+    async requestApproval() {
+      const { claimToken } = session.credential;
+      if (!claimToken) throw new Error("this service has no approval flow");
+      const endpoint = sameOrigin(origin, server.agent_auth?.claim_endpoint);
+      const { claim } = await request(endpoint, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ claim_token: claimToken }),
+      });
+      return {
+        userCode: claim.user_code,
+        verificationUri: sameOrigin(origin, claim.verification_uri),
+        async wait() {
+          const deadline = Date.now() + claim.expires_in * 1000;
+          let interval = claim.interval * 1000;
+          while (Date.now() < deadline) {
+            await new Promise((resolve) => setTimeout(resolve, interval));
+            const response = await fetch(tokenEndpoint, {
+              method: "POST",
+              redirect: "error",
+              body: new URLSearchParams({
+                grant_type: "urn:workos:agent-auth:grant-type:claim",
+                claim_token: claimToken,
+              }),
+            });
+            const body: any = await response.json();
+            if (response.ok) {
+              token = body;
+              credential = { origin, assertion: body.identity_assertion, expiresAt: body.assertion_expires };
+              session.credential = credential;
+              session.scopes = String(body.scope).split(" ");
+              return;
+            }
+            if (body.error === "slow_down") interval += 5000;
+            else if (body.error !== "authorization_pending") throw new Error(`approval: ${body.error}`);
+          }
+          throw new Error("approval: expired_token");
+        },
+      };
+    },
     async fetch(path, init = {}) {
       const url = sameOrigin(origin, path);
       const send = () => {
@@ -89,4 +142,5 @@ export async function connect(serviceUrl: string, saved?: AgentCredential): Prom
       return send();
     },
   };
+  return session;
 }

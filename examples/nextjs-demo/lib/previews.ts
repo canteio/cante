@@ -24,7 +24,7 @@ const publicView = ({ owner: _, ...preview }: Preview) => preview;
 /** Returns null when the preview quota is spent. */
 export async function createPreview(agent: Agent, prompt: string) {
   const allowed = await cante.consumeBudget(agent, "preview", {
-    perAccount: 3,
+    perAccount: agent.ownerId ? 10 : 3,
     global: 50,
     windowSeconds: 3600,
   });

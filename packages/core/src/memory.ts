@@ -18,6 +18,17 @@ export function memoryStore(): Store {
       const account = accounts.get(id);
       if (account) account.revokedAt ??= at;
     },
+    async updateAccount(id, patch) {
+      const account = accounts.get(id);
+      if (account) Object.assign(account, patch);
+    },
+    async findAccounts(by) {
+      const [field, value] = Object.entries(by)[0] as [keyof Account, string];
+      return [...accounts.values()].filter((a) => a[field] === value).map((a) => ({ ...a }));
+    },
+    async deleteAccountTokens(accountId) {
+      for (const [hash, t] of tokens) if (t.accountId === accountId) tokens.delete(hash);
+    },
     async saveToken(token) {
       tokens.set(token.hash, { ...token });
     },

@@ -1,0 +1,49 @@
+// Run by sql.sh: the full approval flow through postgresStore on a real database.
+import assert from "node:assert/strict";
+import pg from "pg";
+import { createCante, CLAIM_GRANT, JWT_BEARER_GRANT } from "@cante/core";
+import { postgresStore } from "@cante/supabase";
+
+const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+await pool.query("truncate public.cante_counters");
+let time = Date.now();
+const origin = "https://app.example.com";
+const build = () =>
+  createCante({
+    origin,
+    secret: "s".repeat(32),
+    store: postgresStore(pool),
+    serviceName: "pg",
+    scopes: { read: "Read." },
+    claim: { verificationPath: "/claim", scopes: { publish: "Publish." } },
+    now: () => time,
+  });
+let cante = build();
+const post = async (path, body) =>
+  (await cante.handle(new Request(origin + path, { method: "POST", body }))).json();
+const call = (token, scope) =>
+  cante.authorize(new Request(origin, { headers: { authorization: `Bearer ${token}` } }), scope);
+
+const reg = await post("/agent/identity", '{"type":"anonymous"}');
+const old = await post("/oauth2/token", `grant_type=${JWT_BEARER_GRANT}&assertion=${reg.identity_assertion}`);
+assert.ok((await call(old.access_token, "read")).ok);
+const { claim } = await post("/agent/identity/claim", JSON.stringify({ claim_token: reg.claim_token }));
+const decided = await Promise.all(["a", "b", "c", "d"].map((p) => cante.decideClaim(claim.user_code, p, true)));
+assert.equal(decided.filter(Boolean).length, 1, "one owner under concurrency");
+assert.equal((await call(old.access_token, "read")).ok, false);
+time += 6000;
+const granted = await post("/oauth2/token", `grant_type=${CLAIM_GRANT}&claim_token=${reg.claim_token}`);
+
+cante = build(); // a restarted server keeps the account
+const auth = await call(granted.access_token, "publish");
+assert.ok(auth.ok && auth.agent.ownerId);
+assert.equal((await cante.listAgents(auth.agent.ownerId)).length, 1);
+await cante.revokeOwnedAgent(auth.agent.ownerId, auth.agent.accountId);
+assert.equal((await call(granted.access_token, "publish")).ok, false);
+const dump = JSON.stringify((await pool.query("select * from public.cante_accounts, public.cante_tokens")).rows);
+for (const secret of [reg.claim_token, granted.access_token, granted.identity_assertion]) {
+  assert.ok(!dump.includes(secret), "no plain-text secrets stored");
+}
+await cante.cleanup();
+await pool.end();
+console.log("PASS: approval flow and restart through postgresStore");

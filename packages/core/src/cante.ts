@@ -1,10 +1,13 @@
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomInt, randomUUID } from "node:crypto";
 import { SignJWT, jwtVerify } from "jose";
 import type { Account, Limit, Store } from "./store.js";
 
 export const JWT_BEARER_GRANT = "urn:ietf:params:oauth:grant-type:jwt-bearer";
 const ASSERTION_TYP = "cante-assertion+jwt";
 const MAX_BODY_BYTES = 8 * 1024;
+export const CLAIM_GRANT = "urn:workos:agent-auth:grant-type:claim";
+const CODE_TTL_SECONDS = 10 * 60;
+const POLL_SECONDS = 5;
 
 export interface CanteConfig {
   /** Public origin of your app, e.g. "https://app.example.com". http is allowed for localhost only. */
@@ -17,6 +20,15 @@ export interface CanteConfig {
   scopes: Record<string, string>;
   /** Extra markdown appended to /auth.md, e.g. the endpoints each scope unlocks. */
   docs?: string;
+  /**
+   * Let a signed-in person approve an agent, linking it to them with more scopes.
+   * Your app provides the page at `verificationPath` and calls `decideClaim` from it.
+   */
+  claim?: {
+    verificationPath: string;
+    scopes: Record<string, string>;
+    accountTtlSeconds?: number;
+  };
   /** MCP servers and OpenAPI documents to list in llms.txt and poppy.json. */
   apis?: { type: "mcp" | "openapi"; path: string; description: string }[];
   accountTtlSeconds?: number;
@@ -40,13 +52,21 @@ export interface CanteConfig {
 }
 
 export type CanteEvent = {
-  type: "account.created" | "account.revoked" | "token.issued" | "token.revoked";
+  type:
+    | "account.created"
+    | "account.claimed"
+    | "account.revoked"
+    | "claim.denied"
+    | "token.issued"
+    | "token.revoked";
   accountId: string;
 };
 
 export interface Agent {
   accountId: string;
   scopes: string[];
+  /** Set once a person has approved this agent. */
+  ownerId: string | null;
 }
 
 export type AuthResult = { ok: true; agent: Agent } | { ok: false; response: Response };
@@ -100,6 +120,10 @@ export function createCante(config: CanteConfig) {
   const now = config.now ?? Date.now;
   const scopeNames = Object.keys(config.scopes);
   const accountTtl = config.accountTtlSeconds ?? 24 * 3600;
+  const { claim } = config;
+  const claimedTtl = claim?.accountTtlSeconds ?? 30 * 24 * 3600;
+  const claimScopes = Object.keys(claim?.scopes ?? {});
+  const scopesFor = (a: Account) => (a.ownerId ? [...new Set([...scopeNames, ...claimScopes])] : scopeNames);
   const tokenTtl = config.tokenTtlSeconds ?? 15 * 60;
   const limits = {
     registrationsPerHour: 100,
@@ -116,6 +140,7 @@ export function createCante(config: CanteConfig) {
     llmsTxt: "/llms.txt",
     poppy: "/.well-known/poppy.json",
     identity: "/agent/identity",
+    claim: "/agent/identity/claim",
     token: "/oauth2/token",
     revoke: "/oauth2/revoke",
   } as const;
@@ -129,7 +154,7 @@ export function createCante(config: CanteConfig) {
     resource: origin,
     resource_name: config.serviceName,
     authorization_servers: [origin],
-    scopes_supported: scopeNames,
+    scopes_supported: [...new Set([...scopeNames, ...claimScopes])],
     bearer_methods_supported: ["header"],
   });
 
@@ -137,18 +162,37 @@ export function createCante(config: CanteConfig) {
     issuer: origin,
     token_endpoint: url(paths.token),
     revocation_endpoint: url(paths.revoke),
-    scopes_supported: scopeNames,
-    grant_types_supported: [JWT_BEARER_GRANT, "refresh_token"],
+    scopes_supported: [...new Set([...scopeNames, ...claimScopes])],
+    grant_types_supported: [JWT_BEARER_GRANT, "refresh_token", ...(claim ? [CLAIM_GRANT] : [])],
     protected_resources: [origin],
     token_endpoint_auth_methods_supported: ["none"],
     agent_auth: {
       skill: url(paths.authMd),
       identity_endpoint: url(paths.identity),
+      ...(claim && { claim_endpoint: url(paths.claim) }),
       identity_types_supported: ["anonymous"],
     },
   });
 
   const apis = config.apis ?? [];
+
+  const claimDocs = () =>
+    !claim
+      ? "This service has no claim flow, so an agent account cannot be linked to a person or upgraded.\n"
+      : `
+## 4. Ask your user for approval (only when you need it)
+
+Extra scopes, after a person approves:
+
+${claimScopes.map((s) => `- \`${s}\`: ${claim.scopes[s]}`).join("\n")}
+
+1. \`POST ${url(paths.claim)}\` with JSON \`{"claim_token":"..."}\` (from registration).
+2. Show your user the returned \`verification_uri\` and \`user_code\`. They approve while signed in.
+   Never approve it yourself and never ask for their password.
+3. Every \`interval\` seconds, \`POST ${url(paths.token)}\` with form fields
+   \`grant_type=${CLAIM_GRANT}\` and \`claim_token\`.
+4. On success, replace your old \`identity_assertion\` with the new one. Old credentials stop working.
+`;
 
   const llmsTxt = () => `# ${config.serviceName}
 
@@ -200,8 +244,7 @@ step with the same assertion (or use \`grant_type=refresh_token\`). Do not regis
 ${scopeNames.map((s) => `- \`${s}\`: ${config.scopes[s]}`).join("\n")}
 
 Anything not listed here is unavailable to agent accounts. Accounts expire after ${accountTtl}s.
-This service has no claim flow, so an agent account cannot be linked to a person or upgraded.
-
+${claimDocs()}
 ## Revoke
 
 \`POST ${url(paths.revoke)}\` with form field \`token\`. Revoking an access token ends that
@@ -241,22 +284,20 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
       return oauthError("rate_limited", "registration quota reached", 429);
     }
 
+    const claimToken = claim ? `cante_ct_${randomBytes(32).toString("base64url")}` : null;
     const account: Account = {
       id: `agent_${randomUUID()}`,
       createdAt: time,
       expiresAt: time + accountTtl * 1000,
       revokedAt: null,
+      ownerId: null,
+      claimHash: claimToken ? hash(claimToken) : null,
+      codeHash: null,
+      codeExpiresAt: null,
+      deniedAt: null,
     };
     await store.createAccount(account);
-    const assertion = await new SignJWT({})
-      .setProtectedHeader({ alg: "HS256", typ: ASSERTION_TYP })
-      .setIssuer(origin)
-      .setAudience(origin)
-      .setSubject(account.id)
-      .setJti(randomUUID())
-      .setIssuedAt(Math.floor(time / 1000))
-      .setExpirationTime(Math.floor(account.expiresAt / 1000))
-      .sign(key);
+    const assertion = await sign(account, false);
     config.onEvent?.({ type: "account.created", accountId: account.id });
 
     return json({
@@ -265,7 +306,25 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
       identity_assertion: assertion,
       assertion_expires: new Date(account.expiresAt).toISOString(),
       pre_claim_scopes: scopeNames,
+      ...(claimToken && {
+        claim_token: claimToken,
+        claim_token_expires: new Date(account.expiresAt).toISOString(),
+        post_claim_scopes: claimScopes,
+      }),
     });
+  }
+
+  /** `claimed` pins an assertion to the account's state, so approval retires the old one. */
+  function sign(account: Account, claimed: boolean): Promise<string> {
+    return new SignJWT({ claimed })
+      .setProtectedHeader({ alg: "HS256", typ: ASSERTION_TYP })
+      .setIssuer(origin)
+      .setAudience(origin)
+      .setSubject(account.id)
+      .setJti(randomUUID())
+      .setIssuedAt(Math.floor(now() / 1000))
+      .setExpirationTime(Math.floor(account.expiresAt / 1000))
+      .sign(key);
   }
 
   async function activeAccount(id: string): Promise<Account | null> {
@@ -273,7 +332,7 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
     return account && account.revokedAt === null && account.expiresAt > now() ? account : null;
   }
 
-  async function assertionSubject(assertion: string): Promise<string | null> {
+  async function verifyAssertion(assertion: string): Promise<{ id: string; claimed: boolean } | null> {
     try {
       const { payload } = await jwtVerify(assertion, key, {
         algorithms: ["HS256"],
@@ -283,7 +342,7 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
         requiredClaims: ["sub", "exp"],
         currentDate: new Date(now()),
       });
-      return payload.sub ?? null;
+      return payload.sub ? { id: payload.sub, claimed: payload.claimed === true } : null;
     } catch {
       return null;
     }
@@ -298,6 +357,7 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
     const params = await form(request);
     if (!params) return oauthError("invalid_request", "body too large", 413);
     const grant = params.get("grant_type");
+    if (grant === CLAIM_GRANT && claim) return claimGrant(params.get("claim_token") ?? "");
     if (grant !== JWT_BEARER_GRANT && grant !== "refresh_token") {
       return oauthError("unsupported_grant_type", `use ${JWT_BEARER_GRANT} or refresh_token`);
     }
@@ -307,9 +367,12 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
     }
 
     let subject: string | null = null;
-    let allowed = scopeNames;
+    let allowed: string[] | null = null;
+    let claimed: boolean | null = null;
     if (grant === JWT_BEARER_GRANT) {
-      subject = await assertionSubject(params.get("assertion") ?? "");
+      const assertion = await verifyAssertion(params.get("assertion") ?? "");
+      subject = assertion?.id ?? null;
+      claimed = assertion?.claimed ?? null;
     } else {
       const record = await store.getToken(hash(params.get("refresh_token") ?? ""));
       if (record && record.audience === refreshAudience && record.expiresAt > now()) {
@@ -323,7 +386,10 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
       }
     }
     const account = subject ? await activeAccount(subject) : null;
-    if (!account) return oauthError("invalid_grant", "grant is invalid, expired or revoked");
+    if (!account || (claimed !== null && claimed !== (account.ownerId !== null))) {
+      return oauthError("invalid_grant", "grant is invalid, expired or revoked");
+    }
+    allowed ??= scopesFor(account);
 
     const requested = params.get("scope")?.split(" ").filter(Boolean);
     if (requested?.some((s) => !allowed.includes(s))) {
@@ -331,16 +397,20 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
     }
     const scopes = requested?.length ? requested : allowed;
 
-    const time = now();
-    const quota = {
-      key: `token:${account.id}`,
-      max: limits.tokensPerAccountPerHour,
-      windowSeconds: 3600,
-    };
-    if (!(await store.consume([quota], time))) {
+    if (!(await store.consume([tokenQuota(account)], now()))) {
       return oauthError("rate_limited", "token quota reached", 429);
     }
+    return json(await issue(account, scopes));
+  }
 
+  const tokenQuota = (account: Account): Limit => ({
+    key: `token:${account.id}`,
+    max: limits.tokensPerAccountPerHour,
+    windowSeconds: 3600,
+  });
+
+  async function issue(account: Account, scopes: string[]) {
+    const time = now();
     const accessToken = `cante_at_${randomBytes(32).toString("base64url")}`;
     const expiresAt = Math.min(time + tokenTtl * 1000, account.expiresAt);
     await store.saveToken({
@@ -360,13 +430,133 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
       expiresAt: account.expiresAt,
     });
     config.onEvent?.({ type: "token.issued", accountId: account.id });
-    return json({
+    return {
       access_token: accessToken,
       token_type: "Bearer",
       expires_in: Math.floor((expiresAt - time) / 1000),
       scope: scopes.join(" "),
       refresh_token: refreshToken,
+    };
+  }
+
+  async function requestClaim(request: Request): Promise<Response> {
+    const body = await readBody(request);
+    if (body === null) return oauthError("invalid_request", "body too large", 413);
+    let claimToken: unknown;
+    try {
+      claimToken = (JSON.parse(body) as { claim_token?: unknown } | null)?.claim_token;
+    } catch {
+      return oauthError("invalid_request", "body must be JSON");
+    }
+    const account = await byClaimToken(typeof claimToken === "string" ? claimToken : "");
+    if (!account || account.ownerId || account.deniedAt) {
+      return oauthError("invalid_grant", "claim token is invalid or already used");
+    }
+    const time = now();
+    const quota = { key: `claim:${account.id}`, max: 5, windowSeconds: 3600 };
+    if (!(await store.consume([quota], time))) {
+      return oauthError("rate_limited", "too many codes requested", 429);
+    }
+
+    let code = "";
+    do code = String(randomInt(1_000_000)).padStart(6, "0");
+    while ((await byCode(code)) !== null);
+    await store.updateAccount(account.id, {
+      codeHash: hash(code),
+      codeExpiresAt: time + CODE_TTL_SECONDS * 1000,
     });
+    return json({
+      registration_id: account.id,
+      claim: {
+        user_code: code,
+        // The code is typed by the person, never carried in the link, to resist phishing.
+        verification_uri: url(claim!.verificationPath),
+        expires_in: CODE_TTL_SECONDS,
+        interval: POLL_SECONDS,
+      },
+    });
+  }
+
+  async function byClaimToken(claimToken: string): Promise<Account | null> {
+    const [found] = await store.findAccounts({ claimHash: hash(claimToken) });
+    return found ? activeAccount(found.id) : null;
+  }
+
+  /** The account waiting on this code, if the code is still usable. */
+  async function byCode(code: string): Promise<Account | null> {
+    const found = await store.findAccounts({ codeHash: hash(code) });
+    const live = found.find((a) => (a.codeExpiresAt ?? 0) > now());
+    return live ? activeAccount(live.id) : null;
+  }
+
+  async function claimGrant(claimToken: string): Promise<Response> {
+    const account = await byClaimToken(claimToken);
+    if (!account) return oauthError("invalid_grant", "claim token is invalid, expired or revoked");
+    const poll = { key: `claim-poll:${account.id}`, max: 1, windowSeconds: POLL_SECONDS };
+    if (!(await store.consume([poll], now()))) return oauthError("slow_down", "poll less often");
+    if (account.deniedAt) return oauthError("access_denied", "the person declined");
+    if (!account.ownerId) {
+      return account.codeExpiresAt && account.codeExpiresAt > now()
+        ? oauthError("authorization_pending", "waiting for the person to approve")
+        : oauthError("expired_token", "request a new code");
+    }
+    const once = { key: `claim-use:${account.id}`, max: 1, windowSeconds: claimedTtl };
+    if (!(await store.consume([once], now()))) {
+      return oauthError("invalid_grant", "claim token already used");
+    }
+    return json({
+      ...(await issue(account, scopesFor(account))),
+      identity_assertion: await sign(account, true),
+      assertion_expires: new Date(account.expiresAt).toISOString(),
+    });
+  }
+
+  /** What a signed-in person is being asked to approve. `personId` comes from your own login. */
+  async function lookupClaim(code: string, personId: string) {
+    const quota = [
+      { key: `code:${hash(personId)}`, max: 10, windowSeconds: 3600 },
+      { key: "code:global", max: 500, windowSeconds: 3600 },
+    ];
+    if (!claim || !(await store.consume(quota, now()))) return null;
+    const account = await byCode(code.trim());
+    if (!account || account.ownerId || account.deniedAt) return null;
+    return { accountId: account.id, createdAt: account.createdAt, scopes: claim.scopes };
+  }
+
+  /** Approve or decline. Only call this for a signed-in person, on a request your app protects from CSRF. */
+  async function decideClaim(code: string, personId: string, approve: boolean): Promise<boolean> {
+    const pending = await lookupClaim(code, personId);
+    if (!pending) return false;
+    const once = { key: `claim-decide:${pending.accountId}`, max: 1, windowSeconds: claimedTtl };
+    if (!(await store.consume([once], now()))) return false;
+    const { accountId } = pending;
+    if (!approve) {
+      await store.updateAccount(accountId, { deniedAt: now(), codeHash: null });
+      config.onEvent?.({ type: "claim.denied", accountId });
+      return true;
+    }
+    await store.updateAccount(accountId, {
+      ownerId: personId,
+      codeHash: null,
+      expiresAt: now() + claimedTtl * 1000,
+    });
+    await store.deleteAccountTokens(accountId);
+    config.onEvent?.({ type: "account.claimed", accountId });
+    return true;
+  }
+
+  /** The agents a person has approved and that still work. */
+  async function listAgents(personId: string) {
+    const accounts = await store.findAccounts({ ownerId: personId });
+    return accounts
+      .filter((a) => a.revokedAt === null && a.expiresAt > now())
+      .map((a) => ({ accountId: a.id, createdAt: a.createdAt, expiresAt: a.expiresAt }));
+  }
+
+  async function revokeOwnedAgent(personId: string, accountId: string): Promise<boolean> {
+    if ((await store.getAccount(accountId))?.ownerId !== personId) return false;
+    await revokeAccount(accountId);
+    return true;
   }
 
   async function revokeAccount(accountId: string): Promise<void> {
@@ -384,8 +574,8 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
       await store.deleteToken(record.hash);
       config.onEvent?.({ type: "token.revoked", accountId: record.accountId });
     } else {
-      const subject = await assertionSubject(value);
-      if (subject) await revokeAccount(subject);
+      const assertion = await verifyAssertion(value);
+      if (assertion) await revokeAccount(assertion.id);
     }
     return json({});
   }
@@ -406,6 +596,7 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
     const post: Record<string, (r: Request) => Promise<Response>> = {
       [paths.identity]: register,
       [paths.token]: token,
+      ...(claim && { [paths.claim]: requestClaim }),
       [paths.revoke]: revoke,
     };
     if (request.method === "GET" && Object.hasOwn(get, pathname)) return get[pathname]!();
@@ -440,7 +631,8 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
     if (!(await store.consume([quota], now()))) {
       return { ok: false, response: json({ error: "rate_limited" }, 429) };
     }
-    return { ok: true, agent: { accountId: account.id, scopes: record.scopes } };
+    const agent = { accountId: account.id, scopes: record.scopes, ownerId: account.ownerId };
+    return { ok: true, agent };
   }
 
   /**
@@ -469,6 +661,10 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
     authorize,
     consumeBudget,
     revokeAccount,
+    lookupClaim,
+    decideClaim,
+    listAgents,
+    revokeOwnedAgent,
     cleanup: () => store.cleanup(now()),
   };
 }

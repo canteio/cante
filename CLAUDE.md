@@ -13,10 +13,10 @@ do not restore or extend it.
 
 | Area | Location |
 |---|---|
-| Registration, tokens, scopes, quotas, store interface | `packages/core/` |
+| Registration, tokens, approval, scopes, quotas, store interface | `packages/core/` |
 | Agent-side discovery client | `packages/core/src/client.ts` |
 | Next.js Route Handler adapter | `packages/nextjs/` |
-| Supabase store and SQL migration | `packages/supabase/` |
+| Postgres store (Supabase or any Postgres) and SQL migration | `packages/supabase/` |
 | Demo app: login page at `/login`, MCP at `/mcp`, OpenAPI | `examples/nextjs-demo/` |
 | End-to-end test | `tests/e2e/` |
 
@@ -32,6 +32,8 @@ do not restore or extend it.
 - Never log or store bearer tokens or assertions in plain text.
 - Every agent operation checks scope, ownership and quota server-side. Costly ones have a global cap.
 - Fail closed when the store fails.
+- Approval needs a signed-in person and CSRF protection. Never prefill the code from a link, and keep
+  the demo login restricted to localhost.
 - Core must stay free of PeakMV-specific code and of any dependency on a Cante-hosted service.
 - Report tested agent hosts exactly. Compatibility is measured, not assumed.
 - No license has been chosen (MIT or Apache-2.0 proposed); the founder decides before release.
