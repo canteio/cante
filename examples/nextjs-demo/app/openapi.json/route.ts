@@ -8,7 +8,7 @@ const ok = { description: "OK" };
 export function GET() {
   return Response.json({
     openapi: "3.1.0",
-    info: { title: "Cante demo", version: "0.0.0", description: `Register first: ${cante.origin}/auth.md` },
+    info: { title: "Cante demo", version: "0.1.0", description: `Register first: ${cante.origin}/auth.md` },
     servers: [{ url: cante.origin }],
     components: { securitySchemes: { agent: { type: "http", scheme: "bearer" } } },
     security: [{ agent: [] }],

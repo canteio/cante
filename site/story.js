@@ -14,7 +14,7 @@ if (track && !calm.matches) {
   const human = $("human");
   const agent = $("agent");
   const lines = [...track.querySelectorAll("[data-line]")];
-  const clock = $("clock");
+  const count = $("count");
   const caption = $("caption");
 
   const emailText = email.textContent;
@@ -50,13 +50,12 @@ if (track && !calm.matches) {
     const a = between(p, 0.62, 0.92);
     lines.forEach((line, i) => line.classList.toggle("is-shown", a > i / lines.length));
 
-    // The clock crawls for people and barely moves for the agent.
-    if (swap < 0.5) {
-      const seconds = Math.round(h * 134);
-      clock.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-    } else {
-      clock.textContent = `${(a * 0.4).toFixed(1)} s`;
-    }
+    // Count what a person has to do: pick email, type it, type a password, fix it, tick the box,
+    // open the inbox, type the code. The agent needs none of it.
+    const chores = [0, 0.2, 0.4, 0.45, 0.55, 0.65, 0.95].filter((at) => h > at).length;
+    count.textContent = swap < 0.5
+      ? `Things a person does: ${chores}`
+      : `Things a person does: 0. Requests: ${Math.min(4, Math.ceil(a * 4))}`;
   }
 
   const ask = () => {

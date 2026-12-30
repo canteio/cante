@@ -1,0 +1,25 @@
+# Cante
+
+> Cante is a free, open-source (MIT) TypeScript kit that lets AI agents sign up for a web app and log in with their own limited account, with no signup form, password or API key. It runs inside the app, next to its existing login, and speaks three protocols: auth.md (agents register on their own), MCP OAuth (coding assistants sign in for a person, who approves) and Poppy (signed requests from personal agents). Packages: @canteio/core, @canteio/nextjs, @canteio/supabase, version 0.1.0 on npm.
+
+Status: early. All three protocols are experimental, checked by hand against each spec and tested with the official MCP and Poppy SDKs, not certified. No Cante account or hosted service is involved. This site (cante.io) is static and has no agent sign-up of its own; apps that install Cante serve their own /auth.md.
+
+To add Cante to an app, follow the setup guide below step by step and ask the person before changing or deploying anything.
+
+## Docs
+
+- [Setup guide for coding agents](https://raw.githubusercontent.com/canteio/cante/main/docs/setup.md): install, one config file, wrap routes, optional approval, MCP consent and Poppy
+- [Protocol and threat model](https://raw.githubusercontent.com/canteio/cante/main/docs/protocol.md): exactly which parts of auth.md, MCP auth and Poppy work, and what is defended
+- [README](https://raw.githubusercontent.com/canteio/cante/main/README.md): overview and how to run the demo
+- [Core package README](https://raw.githubusercontent.com/canteio/cante/main/packages/core/README.md): the createCante API
+
+## Packages
+
+- [@canteio/core](https://www.npmjs.com/package/@canteio/core): createCante, memoryStore, the auth.md, OAuth and Poppy logic. One dependency (jose)
+- [@canteio/nextjs](https://www.npmjs.com/package/@canteio/nextjs): canteRoutes and withAgent for the Next.js App Router
+- [@canteio/supabase](https://www.npmjs.com/package/@canteio/supabase): postgresStore for Supabase or any Postgres
+
+## Optional
+
+- [Source code](https://github.com/canteio/cante)
+- [Sign-up timing script](https://raw.githubusercontent.com/canteio/cante/main/scripts/measure-signup.mjs): the measurement behind the numbers on cante.io (median 14 ms for four requests, one machine, Dec 30, 2026)

@@ -12,7 +12,7 @@ const reply = (value: unknown, isError = false) => ({
 
 /** Signed out: product info only. With an agent token: that agent's sandbox too. */
 function server(agent: Agent | null) {
-  const mcp = new McpServer({ name: "cante-demo", version: "0.0.0" });
+  const mcp = new McpServer({ name: "cante-demo", version: "0.1.0" });
   mcp.registerTool(
     "get_product",
     { description: `Features and pricing. To create previews, register first: ${cante.origin}/auth.md` },

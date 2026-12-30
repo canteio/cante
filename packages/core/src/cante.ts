@@ -267,11 +267,12 @@ ${claimScopes.map((s) => `- \`${s}\`: ${claim.scopes[s]}`).join("\n")}
 
   const llmsTxt = () => `# ${config.serviceName}
 
-> AI agents can create their own restricted account here. No human sign-up or API key.
+> AI agents can make their own limited account here and log in, with no sign-up form, password or API key. Read auth.md first.
 
-- [Agent registration and authentication](${url(paths.authMd)})
-${apis.map((a) => `- [${a.type === "mcp" ? "MCP server" : "OpenAPI"}](${url(a.path)}): ${a.description}`).join("\n")}
-${oauth ? `- [OAuth sign-in for MCP clients](${url(paths.serverMetadata)}): authorization code with PKCE, a person approves. Client ID Metadata Documents supported.\n` : ""}`;
+## Sign in
+
+- [Agent registration and authentication](${url(paths.authMd)}): how to register and get a token
+${oauth ? `- [OAuth sign-in for MCP clients](${url(paths.serverMetadata)}): authorization code with PKCE, a person approves. Client ID Metadata Documents supported.\n` : ""}${apis.length ? `- [Poppy discovery](${url(paths.poppy)}): tools for personal agents\n\n## APIs\n\n${apis.map((a) => `- [${a.type === "mcp" ? "MCP server" : "OpenAPI"}](${url(a.path)}): ${a.description}`).join("\n")}\n` : ""}`;
 
   // Poppy 1.0 discovery. Sign-in is not offered over Poppy yet; poppySession() verifies sessions.
   const poppy = () => ({

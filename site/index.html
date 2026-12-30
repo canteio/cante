@@ -4,143 +4,282 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cante: let AI agents sign up for your app</title>
-  <meta name="description" content="Cante is a free, self-hosted kit that lets AI agents sign in to your app. One install speaks auth.md, MCP and Poppy.">
-  <link rel="stylesheet" href="/style.css">
+  <meta name="description" content="Cante is a free, open-source kit that lets AI agents sign up for your app and log in with their own limited account. No forms, passwords or API keys. Speaks auth.md, MCP and Poppy. npm install @canteio/core.">
+  <link rel="canonical" href="https://cante.io/">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Cante">
+  <meta property="og:url" content="https://cante.io/">
+  <meta property="og:title" content="Let AI agents sign up for your app">
+  <meta property="og:description" content="Free and open source. Agents make their own limited account and log in, with no forms, passwords or API keys.">
+  <meta property="og:image" content="https://cante.io/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Let AI agents sign up for your app">
+  <meta name="twitter:description" content="Free and open source. Agents make their own limited account and log in, with no forms, passwords or API keys.">
+  <meta name="twitter:image" content="https://cante.io/og.png">
+  <link rel="alternate" type="text/plain" title="llms.txt" href="/llms.txt">
+  <link rel="stylesheet" href="/home.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareSourceCode",
+        "name": "Cante",
+        "description": "Open-source TypeScript kit that lets AI agents sign up for a web app and log in with their own limited account, using auth.md, MCP OAuth and Poppy.",
+        "url": "https://cante.io/",
+        "codeRepository": "https://github.com/canteio/cante",
+        "programmingLanguage": "TypeScript",
+        "runtimePlatform": "Node.js",
+        "license": "https://opensource.org/licenses/MIT",
+        "version": "0.1.0"
+      },
+      {
+        "@type": "SoftwareApplication",
+        "name": "Cante",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Any (Node.js 22 or newer)",
+        "url": "https://cante.io/",
+        "downloadUrl": "https://www.npmjs.com/package/@canteio/core",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What is Cante?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Cante is a free, open-source kit you install in your own app. It lets AI agents make their own limited account and log in, without a signup form, password or API key." }
+          },
+          {
+            "@type": "Question",
+            "name": "How does an AI agent sign up with Cante?",
+            "acceptedAnswer": { "@type": "Answer", "text": "The agent reads /auth.md, registers with one request, swaps the result for a short-lived access token, then calls your API with it. Coding assistants that use MCP sign in with OAuth after a person approves them." }
+          },
+          {
+            "@type": "Question",
+            "name": "Does Cante replace my login?",
+            "acceptedAnswer": { "@type": "Answer", "text": "No. People keep logging in the way they do now. Agents get a separate door with only the permissions you give them." }
+          },
+          {
+            "@type": "Question",
+            "name": "Is Cante free?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. It is MIT licensed, runs inside your app, and needs no Cante account or Cante servers." }
+          },
+          {
+            "@type": "Question",
+            "name": "How is Cante different from WorkOS?",
+            "acceptedAnswer": { "@type": "Answer", "text": "WorkOS wrote auth.md and hosts it for apps on WorkOS. Cante is free, self-hosted and open source, and works next to any existing login." }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
-  <div class="site-shell">
-    <header class="site-header">
+  <header class="nav">
+    <div class="nav-inner">
       <a class="wordmark" href="/">Cante</a>
-      <nav>
+      <nav aria-label="Main">
         <a href="https://github.com/canteio/cante/tree/main/docs">Docs</a>
+        <a href="https://www.npmjs.com/package/@canteio/core">npm</a>
         <a href="https://github.com/canteio/cante">GitHub</a>
-        <a href="/login">Log in</a>
       </nav>
-    </header>
+    </div>
+  </header>
 
-    <main>
-      <div class="hero">
-        <h1>Let AI agents sign up for your app.</h1>
-        <p class="lead">Cante is a free kit you install in your own app. AI agents can then make their own
-          account with limited permissions, or sign in for a person, with no signup form. One install speaks
-          auth.md, MCP and Poppy.</p>
-        <div class="actions">
-          <a class="button primary" href="/login">Try it with your agent</a>
-          <a class="button" href="#add">Add it to your app</a>
-        </div>
+  <main>
+    <section class="hero">
+      <p class="eyebrow">Open source · MIT · v0.1.0 on npm</p>
+      <h1>Let AI agents sign up for your app.</h1>
+      <p class="lead">Free, open source, and runs inside your app. Agents make their own limited account and
+        log in, with no API keys or passwords to copy.</p>
+      <div class="actions">
+        <a class="button primary" href="#add">Add it to your app</a>
+        <a class="button" href="https://github.com/canteio/cante">View on GitHub</a>
       </div>
+      <div class="install">
+        <code>npm install @canteio/core</code>
+        <button type="button" class="copy" data-copy-text="npm install @canteio/core" aria-label="Copy the install command">Copy</button>
+      </div>
+    </section>
 
-      <section class="story" aria-label="People sign in with forms. Agents sign in with Cante.">
-        <div class="story-track" data-story>
-          <div class="story-stage">
-            <p class="story-caption" data-caption aria-hidden="true">People sign in with forms. Agents sign in with Cante.</p>
-            <div class="story-frame" aria-hidden="true">
-              <div class="story-human" data-human>
-                <p class="story-title">Sign in to Your App</p>
-                <span class="story-button">Continue with Google</span>
-                <span class="story-or">or</span>
-                <span class="story-label">Email</span>
-                <span class="story-field" data-email>jamie@example.com</span>
-                <span class="story-label">Password</span>
-                <span class="story-field" data-password>••••••••••••</span>
-                <span class="story-warning" data-warning hidden>Needs a number, a symbol and your mother's maiden name.</span>
-                <label class="story-robot"><input type="checkbox" data-robot checked disabled tabindex="-1"> I'm not a robot</label>
-                <div class="story-code is-shown" data-code-row>
-                  <span class="story-label">We emailed you a 6-digit code</span>
-                  <span class="story-field" data-code>481 027</span>
-                </div>
-              </div>
-              <div class="story-agent" data-agent>
-                <p class="story-title">An agent, on its own</p>
-                <code class="story-line is-shown" data-line>GET  /auth.md<b>200</b></code>
-                <code class="story-line is-shown" data-line>POST /agent/identity<b>201</b></code>
-                <code class="story-line is-shown" data-line>POST /oauth2/token<b>200</b></code>
-                <code class="story-line is-shown" data-line>GET  /api/notes<b>200</b></code>
-                <p class="story-done">Signed in with its own limited account. No form, no inbox.</p>
+    <section class="replay-section reveal" aria-labelledby="replay-title">
+      <h2 id="replay-title">Watch an agent sign up.</h2>
+      <p class="sub">A real run against the Cante demo, slowed down so you can read it. Four requests, start to finish.</p>
+      <div class="terminal" data-replay>
+        <div class="terminal-bar" aria-hidden="true"><span></span><span></span><span></span><b>agent</b></div>
+        <ol class="terminal-body">
+          <li data-step>
+            <p class="req"><span class="verb">GET</span> /auth.md <span class="ok">200</span><span class="ms">3.2 ms</span></p>
+            <p class="res"># auth.md: How an AI agent gets its own restricted account…</p>
+          </li>
+          <li data-step>
+            <p class="req"><span class="verb">POST</span> /agent/identity <span class="ok">200</span><span class="ms">3.9 ms</span></p>
+            <p class="res">{ "registration_id": "agent_583eae…", "identity_assertion": "eyJhbGciOiJI…" }</p>
+          </li>
+          <li data-step>
+            <p class="req"><span class="verb">POST</span> /oauth2/token <span class="ok">200</span><span class="ms">4.3 ms</span></p>
+            <p class="res">{ "access_token": "cante_at_PIY…", "expires_in": 900, "scope": "product:read sandbox:preview" }</p>
+          </li>
+          <li data-step>
+            <p class="req"><span class="verb">GET</span> /api/product <span class="ok">200</span><span class="ms">3.1 ms</span></p>
+            <p class="res">{ "name": "Cante demo", "pricing": [{ "plan": "agent sandbox", "usd": 0 }] }</p>
+          </li>
+        </ol>
+        <p class="terminal-done" data-done>Signed up and working in <b>14 ms</b>. No form, no password, no inbox.</p>
+      </div>
+      <button type="button" class="replay-button" data-replay-again hidden>Play again</button>
+      <p class="footnote">Median of 20 runs on Dec 30, 2026, with the demo app and the agent on one machine
+        (Node 22), so there's no network time in it. Tokens are shortened.
+        <a href="https://github.com/canteio/cante/blob/main/scripts/measure-signup.mjs">Run it yourself.</a></p>
+    </section>
+
+    <section class="numbers reveal" aria-labelledby="numbers-title">
+      <h2 id="numbers-title" class="sr-only">Cante in numbers</h2>
+      <dl class="stat-grid">
+        <div><dt>Median sign-up</dt><dd>14<small> ms</small></dd></div>
+        <div><dt>Forms, passwords or emails</dt><dd>0</dd></div>
+        <div><dt>Requests to get an account</dt><dd>3</dd></div>
+        <div><dt>Runtime dependency</dt><dd>1</dd></div>
+        <div><dt>Core, gzipped</dt><dd>17<small> kB</small></dd></div>
+        <div><dt>Cante servers to trust</dt><dd>0</dd></div>
+      </dl>
+      <p class="footnote">The one dependency is <a href="https://github.com/panva/jose">jose</a>, for signing tokens.
+        The size is all the JavaScript in @canteio/core 0.1.0.</p>
+    </section>
+
+    <section class="story" aria-label="People sign in with forms. Agents sign in with Cante.">
+      <div class="story-track" data-story>
+        <div class="story-stage">
+          <h2 class="story-caption" data-caption>People sign in with forms. Agents don't have to.</h2>
+          <div class="story-frame" aria-hidden="true">
+            <div class="story-card story-human" data-human>
+              <p class="story-title">Sign in to Your App</p>
+              <span class="story-button">Continue with Google</span>
+              <span class="story-or">or</span>
+              <span class="story-label">Email</span>
+              <span class="story-field" data-email>jamie@example.com</span>
+              <span class="story-label">Password</span>
+              <span class="story-field" data-password>••••••••••••</span>
+              <span class="story-warning" data-warning hidden>Needs a number, a symbol and your mother's maiden name.</span>
+              <label class="story-robot"><input type="checkbox" data-robot checked disabled tabindex="-1"> I'm not a robot</label>
+              <div class="story-code is-shown" data-code-row>
+                <span class="story-label">We emailed you a 6-digit code</span>
+                <span class="story-field" data-code>481 027</span>
               </div>
             </div>
-            <p class="story-clock" aria-hidden="true"><span data-clock>2:14</span></p>
+            <div class="story-card story-agent" data-agent>
+              <p class="story-title">An agent, with Cante</p>
+              <code class="story-line is-shown" data-line>GET /auth.md<b>200</b></code>
+              <code class="story-line is-shown" data-line>POST /agent/identity<b>200</b></code>
+              <code class="story-line is-shown" data-line>POST /oauth2/token<b>200</b></code>
+              <code class="story-line is-shown" data-line>GET /api/product<b>200</b></code>
+              <p class="story-done">Its own limited account. Nothing for a person to type.</p>
+            </div>
           </div>
+          <p class="story-count" aria-hidden="true" data-count></p>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <section>
-        <h2>How it works</h2>
-        <ol class="steps">
-          <li>Your app publishes a short file, <code>/auth.md</code>, that tells agents how to sign up.</li>
-          <li>An agent reads it and gets its own account, limited to what you allow.</li>
-          <li>If it needs more, a person approves it by typing a 6-digit code.</li>
-        </ol>
-      </section>
+    <section class="ways reveal" aria-labelledby="ways-title">
+      <h2 id="ways-title">One install. Three ways in.</h2>
+      <p class="sub">Whatever kind of agent shows up, it finds a door.</p>
+      <div class="cards">
+        <article class="card">
+          <h3>auth.md</h3>
+          <p>Agents sign up on their own and get an account limited to the scopes you allow.</p>
+        </article>
+        <article class="card">
+          <h3>MCP</h3>
+          <p>Coding assistants sign in for a person with OAuth and PKCE, after the person approves.</p>
+        </article>
+        <article class="card">
+          <h3>Poppy</h3>
+          <p>Personal agents find your tools in poppy.json, and Cante checks their signed requests.</p>
+        </article>
+      </div>
+      <p class="footnote">All three are early and checked by hand against each spec, not certified.
+        <a href="https://github.com/canteio/cante/blob/main/docs/protocol.md">What works and what doesn't.</a></p>
+    </section>
 
-      <section>
-        <h2>One install, three ways in</h2>
-        <ul class="facts">
-          <li><strong>auth.md:</strong> agents sign up on their own with a limited account.</li>
-          <li><strong>MCP:</strong> clients like coding assistants sign in for a person with OAuth and a consent page.</li>
-          <li><strong>Poppy:</strong> personal agents find your tools, and Cante checks their signed requests.</li>
-        </ul>
-        <p class="muted">All three are early and checked by hand against each spec, not certified.
-          <a href="https://github.com/canteio/cante/blob/main/docs/protocol.md">What works and what doesn't.</a></p>
-      </section>
+    <section class="code-section reveal" aria-labelledby="code-title">
+      <h2 id="code-title">Wrap a route. That's it.</h2>
+      <p class="sub">Set Cante up once, then say which routes agents may call and with which scope.</p>
+      <pre class="code"><code><span class="k">import</span> { createCante, memoryStore } <span class="k">from</span> <span class="s">"@canteio/core"</span>;
+<span class="k">import</span> { withAgent } <span class="k">from</span> <span class="s">"@canteio/nextjs"</span>;
 
-      <section>
-        <h2>What it looks like</h2>
-        <p>One file sets it up. Then you wrap the routes agents are allowed to use:</p>
-        <pre><code>import { createCante, memoryStore } from "@canteio/core";
-import { withAgent } from "@canteio/nextjs";
-
-export const cante = createCante({
-  origin: "https://yourapp.com",
+<span class="k">export const</span> cante = createCante({
+  origin: <span class="s">"https://yourapp.com"</span>,
   secret: process.env.CANTE_SECRET,
   store: memoryStore(),
-  serviceName: "Your app",
-  scopes: { "notes:read": "Read public notes." },
+  serviceName: <span class="s">"Your app"</span>,
+  scopes: { <span class="s">"notes:read"</span>: <span class="s">"Read public notes."</span> },
 });
 
-// app/api/notes/route.ts
-export const GET = withAgent(cante, "notes:read", (request, agent) =&gt;
+<span class="c">// app/api/notes/route.ts</span>
+<span class="k">export const</span> GET = withAgent(cante, <span class="s">"notes:read"</span>, (request, agent) =&gt;
   Response.json({ notes: [], agent: agent.accountId })
 );</code></pre>
-      </section>
+    </section>
 
-      <section>
-        <h2>Why not just use WorkOS?</h2>
+    <section id="add" class="add reveal" aria-labelledby="add-title">
+      <h2 id="add-title">Let your coding agent add it.</h2>
+      <p class="sub">Paste this into Claude Code, Cursor or any coding agent. It follows the setup guide and asks
+        before changing anything.</p>
+      <div class="prompt">
+        <code data-install-prompt></code>
+        <button type="button" class="button primary" data-copy>Copy prompt</button>
+        <span class="sr-only" data-copy-status role="status"></span>
+      </div>
+      <p class="footnote">Rather do it by hand? Read <a href="https://github.com/canteio/cante/blob/main/docs/setup.md">the setup guide</a>.</p>
+    </section>
+
+    <section class="faq reveal" aria-labelledby="faq-title">
+      <h2 id="faq-title">Questions</h2>
+      <details>
+        <summary>What is Cante?</summary>
+        <p>A free, open-source kit you install in your own app. It lets AI agents make their own limited
+          account and log in, without a signup form, password or API key.</p>
+      </details>
+      <details>
+        <summary>Does it replace my login?</summary>
+        <p>No. People keep logging in the way they do now. Agents get a separate door with only the
+          permissions you give them.</p>
+      </details>
+      <details>
+        <summary>Is it free? Do I need a Cante account?</summary>
+        <p>It's free under the MIT license. It runs inside your app, so there's no Cante account and no
+          Cante server in the middle.</p>
+      </details>
+      <details>
+        <summary>Why not just use WorkOS?</summary>
         <p>WorkOS wrote auth.md. If your app already runs on WorkOS, use theirs. Cante is for everyone else:
-          it's free, it runs inside your own app, and it works next to whatever login you already have.</p>
-      </section>
+          free, self-hosted, and it works next to whatever login you already have.</p>
+      </details>
+      <details>
+        <summary>Is it ready for production?</summary>
+        <p>It's early. The code is tested and has had a security pass, but the protocols are new and no real
+          AI agent host has been tested against it yet. Start with a sandbox scope.</p>
+      </details>
+    </section>
+  </main>
 
-      <section id="add">
-        <h2>Add Cante to your app</h2>
-        <p>Paste this into your coding agent, like Claude Code or Cursor:</p>
-        <div class="prompt-block">
-          <code data-install-prompt></code>
-          <button class="copy-button" type="button" data-copy>Copy</button>
-          <span class="sr-only" data-copy-status role="status"></span>
-        </div>
-        <p class="muted">Your agent follows <a href="https://github.com/canteio/cante/blob/main/docs/setup.md">the setup guide</a>
-          and installs <a href="https://www.npmjs.com/package/@canteio/core">@canteio/core</a> from npm.</p>
-      </section>
+  <footer class="footer">
+    <span>Cante. MIT licensed.</span>
+    <a href="https://github.com/canteio/cante">GitHub</a>
+    <a href="https://github.com/canteio/cante/tree/main/docs">Docs</a>
+    <a href="https://www.npmjs.com/package/@canteio/core">npm</a>
+    <a href="/llms.txt">llms.txt</a>
+  </footer>
 
-      <section>
-        <h2>Good to know</h2>
-        <ul class="facts">
-          <li>It runs inside your app. No Cante account, no Cante servers.</li>
-          <li>You keep your own login and database. Agents get a separate door.</li>
-          <li>Built on auth.md, MCP and OAuth, not a new protocol.</li>
-          <li>Free and open source under MIT. Early preview.</li>
-        </ul>
-      </section>
-    </main>
-
-    <footer class="site-footer">
-      <span>Cante</span>
-      <a href="https://github.com/canteio/cante">GitHub</a>
-      <a href="https://github.com/canteio/cante/tree/main/docs">Docs</a>
-      <a href="https://github.com/canteio/cante/blob/main/LICENSE">MIT license</a>
-    </footer>
-  </div>
   <script src="/prompt.js"></script>
+  <script src="/home.js"></script>
   <script src="/story.js"></script>
 </body>
 </html>
