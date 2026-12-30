@@ -1,6 +1,5 @@
 import { cante } from "../../lib/cante";
 import { currentHuman, demoLoginAllowed } from "../../lib/human";
-import { typedCode } from "../../lib/typed-code";
 import { decide, review, signIn } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -14,8 +13,9 @@ const messages: Record<string, string> = {
 export default async function Device({
   searchParams,
 }: {
-  searchParams: Promise<{ result?: string }>;
+  searchParams: Promise<{ code?: string; result?: string }>;
 }) {
+  const { code = "", result } = await searchParams;
   const person = await currentHuman();
   if (!person) {
     return (
@@ -24,6 +24,7 @@ export default async function Device({
         {(await demoLoginAllowed()) ? (
           <form action={signIn}>
             <p className="muted">Sign in first. This demo login stands in for your real one.</p>
+            <input type="hidden" name="code" value={code} />
             <button className="primary">Continue as demo human</button>
           </form>
         ) : (
@@ -33,10 +34,8 @@ export default async function Device({
     );
   }
 
-  const { result } = await searchParams;
-  const code = result ? "" : await typedCode("device_code");
   const pending = code ? await cante.lookupDevice(code, person) : null;
-  const message = result ? messages[result] : null;
+  const message = result ? messages[result] : code && !pending ? messages.invalid : null;
 
   return (
     <main>
@@ -45,6 +44,8 @@ export default async function Device({
 
       {pending ? (
         <form action={decide}>
+          <p className="muted">Check your agent shows this same code:</p>
+          <p className="code">{code.toUpperCase()}</p>
           <p>
             <strong>{pending.clientHost ?? "An app that didn't prove its website"}</strong> wants to
             sign in as you. It calls itself &ldquo;{pending.clientName}&rdquo;.
@@ -56,6 +57,7 @@ export default async function Device({
             ))}
           </ul>
           <p className="muted small">Only approve if your own agent just showed you this code.</p>
+          <input type="hidden" name="code" value={code} />
           <button className="primary" name="decision" value="approve">
             Approve
           </button>

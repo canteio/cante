@@ -5,19 +5,22 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { cante } from "../../lib/cante";
 import { currentHuman, signInDemoHuman } from "../../lib/human";
-import { forgetCode, rememberCode, typedCode } from "../../lib/typed-code";
 
-export async function signIn() {
+const digits = (value: FormDataEntryValue | null) => String(value ?? "").replace(/\D/g, "").slice(0, 6);
+const back = (code: string) => (code ? `/claim?code=${code}` : "/claim");
+
+export async function signIn(form: FormData) {
   await signInDemoHuman();
-  redirect("/claim");
+  redirect(back(digits(form.get("code"))));
 }
 
+// Only this form post approves. Opening the link just shows the code to check.
 export async function decide(form: FormData) {
+  const code = digits(form.get("code"));
   const person = await currentHuman();
-  if (!person) redirect("/claim");
+  if (!person) redirect(back(code));
   const approve = form.get("decision") === "approve";
-  const done = await cante.decideClaim(await typedCode("claim_code"), person, approve);
-  await forgetCode("claim_code");
+  const done = await cante.decideClaim(code, person, approve);
   redirect(`/claim?result=${done ? (approve ? "approved" : "declined") : "invalid"}`);
 }
 
@@ -28,7 +31,5 @@ export async function revoke(form: FormData) {
 }
 
 export async function review(form: FormData) {
-  const code = String(form.get("code")).replace(/\D/g, "").slice(0, 6);
-  await rememberCode("claim_code", code);
-  redirect("/claim?step=review");
+  redirect(back(digits(form.get("code"))));
 }

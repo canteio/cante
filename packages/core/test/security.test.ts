@@ -155,7 +155,7 @@ test("device sign-in: the person types the code, the agent polls for tokens", as
   assert.equal(res.status, 200, JSON.stringify(started));
   assert.match(started.user_code, /^[BCDFGHJKLMNPQRSTVWXZ]{4}-[BCDFGHJKLMNPQRSTVWXZ]{4}$/);
   assert.equal(started.verification_uri, origin + "/device");
-  assert.equal(started.verification_uri_complete, undefined, "the link never carries the code");
+  assert.equal(started.verification_uri_complete, `${origin}/device?code=${started.user_code}`, "one tap, then check the code");
   assert.equal(started.interval, 5);
 
   const poll = () => t.post("/oauth2/token", { grant_type: DEVICE_GRANT, device_code: started.device_code, client_id: clientId });

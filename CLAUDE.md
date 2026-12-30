@@ -33,8 +33,9 @@ do not restore or extend it.
 - Never log or store bearer tokens or assertions in plain text.
 - Every agent operation checks scope, ownership and quota server-side. Costly ones have a global cap.
 - Fail closed when the store fails.
-- Approval needs a signed-in person and CSRF protection. Never prefill the code from a link, and keep
-  the demo login restricted to localhost.
+- Approval needs a signed-in person and CSRF protection. Opening a link never approves: the person
+  sees the code, checks it matches, and taps Approve on a POST form. Keep the demo login restricted
+  to localhost.
 - Core must stay free of PeakMV-specific code and of any dependency on a Cante-hosted service.
 - Report tested agent hosts exactly. Compatibility is measured, not assumed.
 - The founder selected MIT for the open-source core. Preserve its license and third-party notices; future commercial modules, if approved, must be separately identified.

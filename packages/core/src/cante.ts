@@ -289,8 +289,8 @@ Extra scopes, after a person approves:
 ${claimScopes.map((s) => `- \`${s}\`: ${claim.scopes[s]}`).join("\n")}
 
 1. \`POST ${url(paths.claim)}\` with JSON \`{"claim_token":"..."}\` (from registration).
-2. Show your user \`claim_attempt.verification_uri\` and \`claim_attempt.user_code\`. They approve
-   while signed in.
+2. Show your user the link \`claim_attempt.verification_uri_complete\` and the code
+   \`claim_attempt.user_code\`. They open the link, sign in, check the code matches, and tap Approve.
    Never approve it yourself and never ask for their password.
 3. Every \`interval\` seconds, \`POST ${url(paths.token)}\` with form fields
    \`grant_type=${CLAIM_GRANT}\` and \`claim_token\`.
@@ -600,8 +600,10 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
     });
     const attempt = {
       user_code: code,
-      // The code is typed by the person, never carried in the link, to resist phishing.
       verification_uri: url(claim!.verificationPath),
+      // One tap: the link opens the Approve screen with the code shown. Opening it approves nothing;
+      // the person checks the code matches what their agent shows, then taps Approve.
+      verification_uri_complete: `${url(claim!.verificationPath)}?code=${code}`,
       expires_in: CODE_TTL_SECONDS,
       interval: POLL_SECONDS,
     };
@@ -1093,8 +1095,9 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
     return json({
       device_code: deviceCode,
       user_code: `${userCode.slice(0, 4)}-${userCode.slice(4)}`,
-      // The person types the code. It is never put in the link, so opening the link approves nothing.
       verification_uri: url(device!),
+      // Opening the link approves nothing. The person checks the code matches, then taps Approve.
+      verification_uri_complete: `${url(device!)}?code=${userCode.slice(0, 4)}-${userCode.slice(4)}`,
       expires_in: DEVICE_SECONDS,
       interval: POLL_SECONDS,
     });

@@ -4,32 +4,26 @@
 import { redirect } from "next/navigation";
 import { cante } from "../../lib/cante";
 import { currentHuman, signInDemoHuman } from "../../lib/human";
-import { forgetCode, rememberCode, typedCode } from "../../lib/typed-code";
 
-const clean = (value: FormDataEntryValue | null) =>
+const letters = (value: FormDataEntryValue | null) =>
   String(value ?? "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 8);
+const back = (code: string) => (code ? `/device?code=${code.slice(0, 4)}-${code.slice(4)}` : "/device");
 
-export async function signIn() {
+export async function signIn(form: FormData) {
   await signInDemoHuman();
-  redirect("/device");
+  redirect(back(letters(form.get("code"))));
 }
 
-// The code goes through the form, never the link, so opening a link approves nothing.
 export async function review(form: FormData) {
-  const person = await currentHuman();
-  if (!person) redirect("/device");
-  const code = clean(form.get("code"));
-  const pending = await cante.lookupDevice(code, person);
-  if (!pending) redirect("/device?result=invalid");
-  await rememberCode("device_code", code);
-  redirect("/device");
+  redirect(back(letters(form.get("code"))));
 }
 
+// Only this form post approves. Opening the link just shows the code to check.
 export async function decide(form: FormData) {
+  const code = letters(form.get("code"));
   const person = await currentHuman();
-  if (!person) redirect("/device");
+  if (!person) redirect(back(code));
   const approve = form.get("decision") === "approve";
-  const done = await cante.decideDevice(await typedCode("device_code"), person, approve);
-  await forgetCode("device_code");
+  const done = await cante.decideDevice(code, person, approve);
   redirect(`/device?result=${done ? (approve ? "approved" : "declined") : "invalid"}`);
 }

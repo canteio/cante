@@ -10,7 +10,7 @@ Think **Sign in with AI Agent**, with an equally important machine-to-machine pa
 
 **Free, self-hosted, one install.** Cante speaks three things from inside your own app:
 
-- **auth.md:** an agent makes its own limited account, and a person can approve it with a 6-digit code.
+- **auth.md:** an agent makes its own limited account, and a person can approve it with one tap.
 - **MCP authorization:** MCP clients sign in for a person with OAuth, PKCE and Client ID Metadata
   Documents, through a consent page you own. Legacy dynamic registration still works.
 - **Poppy:** `poppy.json` discovery, and checks for signed `Poppy-Session` requests.

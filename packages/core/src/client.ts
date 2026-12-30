@@ -101,7 +101,8 @@ export async function connect(serviceUrl: string, saved?: AgentCredential): Prom
       const claim = started.claim_attempt ?? started.claim;
       return {
         userCode: claim.user_code,
-        verificationUri: sameOrigin(origin, claim.verification_uri),
+        // The one-tap link when the service gives one, else the page where the code is typed.
+        verificationUri: sameOrigin(origin, claim.verification_uri_complete ?? claim.verification_uri),
         async wait() {
           const deadline = Date.now() + claim.expires_in * 1000;
           let interval = claim.interval * 1000;

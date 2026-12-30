@@ -1,6 +1,5 @@
 import { cante } from "../../lib/cante";
 import { currentHuman, demoLoginAllowed } from "../../lib/human";
-import { typedCode } from "../../lib/typed-code";
 import { decide, review, revoke, signIn } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -14,8 +13,9 @@ const messages: Record<string, string> = {
 export default async function Claim({
   searchParams,
 }: {
-  searchParams: Promise<{ step?: string; result?: string }>;
+  searchParams: Promise<{ code?: string; result?: string }>;
 }) {
+  const { code = "", result } = await searchParams;
   const person = await currentHuman();
   if (!person) {
     return (
@@ -24,6 +24,7 @@ export default async function Claim({
         {(await demoLoginAllowed()) ? (
           <form action={signIn}>
             <p className="muted">Sign in first. This demo login stands in for your real one.</p>
+            <input type="hidden" name="code" value={code} />
             <button className="primary">Continue as demo human</button>
           </form>
         ) : (
@@ -33,9 +34,6 @@ export default async function Claim({
     );
   }
 
-  const { step, result } = await searchParams;
-  // Only our own form sets this cookie, so a shared link can't arrive with a code already in.
-  const code = step === "review" ? await typedCode("claim_code") : "";
   const pending = code ? await cante.lookupClaim(code, person) : null;
   const agents = await cante.listAgents(person);
   const message = result ? messages[result] : code && !pending ? messages.invalid : null;
@@ -47,13 +45,16 @@ export default async function Claim({
 
       {pending ? (
         <form action={decide}>
+          <p className="muted">Check your agent shows this same code:</p>
+          <p className="code">{code.slice(0, 3)} {code.slice(3)}</p>
           <p>This agent will act for you and can:</p>
           <ul>
             {Object.values(pending.scopes).map((text) => (
               <li key={text}>{text}</li>
             ))}
           </ul>
-          <p className="muted small">Only approve if you asked your own agent to do this.</p>
+          <p className="muted small">Only approve if you asked your own agent to do this and the codes match.</p>
+          <input type="hidden" name="code" value={code} />
           <button className="primary" name="decision" value="approve">
             Approve
           </button>

@@ -178,6 +178,7 @@ test("a person approves an agent: more scopes, linked owner, old credentials ret
   const a = await claimable(t);
   const code = await a.ask();
   assert.equal(code.verification_uri, `${origin}/claim`);
+  assert.equal(code.verification_uri_complete, `${origin}/claim?code=${code.user_code}`);
   assert.equal((await a.poll()).error, "authorization_pending");
   assert.equal(await t.cante.decideClaim(code.user_code, "person-1", true), true);
   assert.equal(await t.status(a.old.access_token), 401);

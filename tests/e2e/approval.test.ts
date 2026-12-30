@@ -45,11 +45,13 @@ test("ask, approve, use, revoke", async () => {
 
   const ask = await agent.requestApproval();
   const page = await browser.newPage();
+  // One tap: the link opens the Approve screen with the code shown, and nothing is approved yet.
+  assert.equal(ask.verificationUri, `${origin}/claim?code=${ask.userCode}`);
   await page.goto(ask.verificationUri);
   await page.getByRole("button", { name: "Continue as demo human" }).click();
-  await page.getByLabel("Code from your agent").fill(ask.userCode);
-  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Approve" }).waitFor();
+  await page.getByText(`${ask.userCode.slice(0, 3)} ${ask.userCode.slice(3)}`).waitFor();
+  assert.equal((await agent.fetch("/api/me")).status, 403, "opening the link approved nothing");
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
   await page.getByRole("button", { name: "Approve" }).click();
   await page.getByText("Approved. Your agent can continue.").waitFor();

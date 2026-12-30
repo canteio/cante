@@ -23,9 +23,11 @@ error codes `invalid_claim_token` and `claimed_or_in_flight`, and the claim gran
 Differs from the spec, on purpose or not yet done:
 
 - **No `email` binding on claim.** The spec has the agent send the person's email so only that
-  signed-in user can approve. Cante lets any signed-in person who types the code approve it.
-- **Plain approval link.** The spec puts a `claim_attempt_token` in `verification_uri` and routes it
-  through login. Cante links to the bare approval page and the person types the code.
+  signed-in user can approve. Cante lets any signed-in person with the code approve it.
+- **One-tap link.** The spec puts a `claim_attempt_token` in `verification_uri`. Cante keeps
+  `verification_uri` plain, for typing the code, and adds `verification_uri_complete` with the code in
+  it (as in RFC 8628). Opening it approves nothing: the person signs in, checks the code matches what
+  their agent shows, and taps Approve.
 - **Refresh tokens.** The spec says the token endpoint never issues one and the agent re-exchanges its
   assertion. Cante issues single-use refresh tokens because Poppy and MCP clients expect them.
   Re-exchanging the assertion also works.
@@ -50,16 +52,17 @@ Differs from the spec, on purpose or not yet done:
 
 ## Approval (claim)
 
-The agent shows the person a 6-digit code and a link. The person signs in to the app, types the code,
-sees the requested scopes and approves or declines. The agent polls `/oauth2/token` with the
+The agent shows the person a link and a 6-digit code. The person taps the link, signs in to the app,
+checks the code matches, sees the requested scopes and taps Approve or Decline. Typing the code at the
+plain link also works. The agent polls `/oauth2/token` with the
 `urn:workos:agent-auth:grant-type:claim` grant. Approval links the account to that person, deletes its
 old tokens, rejects the old assertion and issues a new one. Codes last 10 minutes, one person can own
 an approval, and code entry is rate limited. The person can list and revoke their agents.
 
 Your app supplies the signed-in person's ID and CSRF protection. The demo's login lets anyone in, so
 it needs all of: a localhost `APP_ORIGIN`, not Vercel, `next dev` or `CANTE_DEMO_LOGIN=1`, and a request
-addressed to localhost. Public demo deployments do not advertise or issue approval grants. The typed
-code is kept in a cookie only the form sets, so no link can open the Approve screen with a code in it.
+addressed to localhost. Public demo deployments do not advertise or issue approval grants. Only the
+Approve form post decides; showing the page never does.
 
 Not implemented: ID-JAG and `service_auth` registration, the events (SET) receiver, proof of
 possession.
@@ -116,9 +119,9 @@ consent page. The approve click in a browser is not yet tested for this flow.
 
 Turned on with `oauth.devicePath`, for agents with no browser (RFC 8628). The client posts to
 `/oauth2/device_authorization` and gets a `device_code`, an 8-letter `user_code` like `BCDF-GHJK`, and
-`verification_uri`. There is no `verification_uri_complete`: the person always types the code, so
-opening the link approves nothing. Your page at `devicePath` calls `lookupDevice(userCode, userId)`
-and `decideDevice(userCode, userId, approve)` from a CSRF-protected form. The client polls the token
+`verification_uri`, plus `verification_uri_complete` with the code in it for one tap. Opening the link
+approves nothing: the person checks the code matches what the agent shows, then taps Approve. Your
+page at `devicePath` calls `lookupDevice(userCode, userId)` and `decideDevice(userCode, userId, approve)` from a CSRF-protected form. The client polls the token
 endpoint with the device grant every 5 seconds and gets `authorization_pending`, `slow_down`,
 `access_denied` or `expired_token` (10 minutes) until it's approved. Each poll authenticates the client
 the same way as the token endpoint. The device code works once, and the account stays pending until
@@ -187,13 +190,14 @@ Call it before you use `sub` or `sid` to tell users apart.
 - Requests without a valid token are not rate limited; do that at your proxy.
 - Changing `secret` invalidates every assertion. There is no key rotation.
 - `cleanup()` runs only when the application calls it.
-- Someone can ask a victim to type a code for an agent they did not start. The page warns about it;
-  it cannot prevent it.
+- Someone can send a victim the link for an agent they did not start. The page shows the code and
+  asks the person to check it matches their own agent; it cannot prevent a careless tap. Typing the
+  code doesn't prevent that either.
 - The same goes for OAuth: anyone can publish a metadata document and send a person an authorize link.
   The consent page shows the client's real host and warns about loopback redirects; it cannot prevent
   a person from approving.
 - A loopback redirect can be answered by any program on the person's computer.
-- Device sign-in has the same problem as claim codes: someone can ask a victim to type their code.
+- Device sign-in has the same problem: someone can send a victim their link.
 - `postgresStore` assumes a server-side connection that owns the tables or is `service_role`.
 - Demo previews use local memory or an optional app-owned Postgres table; the hosted demo requires shared storage for the demonstration. Guest fixture previews expire after 24 hours.
 

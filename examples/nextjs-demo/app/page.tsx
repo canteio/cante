@@ -51,7 +51,7 @@ export default function Home() {
           <ol className="steps">
             <li>Your app publishes a short file, <code>/auth.md</code>, that tells agents how to sign up.</li>
             <li>An agent reads it and gets its own account, limited to what you allow.</li>
-            <li>If it needs more, a person approves it by typing a 6-digit code.</li>
+            <li>If it needs more, a person approves it with one tap.</li>
           </ol>
         </section>
 
