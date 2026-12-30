@@ -25,6 +25,16 @@ function pool(connectionString: string) {
   return (shared.cantePool ??= new pg.Pool({ connectionString, ssl: ca ? { ca } : undefined, max: 3 }));
 }
 
+/**
+ * The fake demo login lets anyone in, so it needs all of these: a localhost origin,
+ * not Vercel, and either `next dev` or CANTE_DEMO_LOGIN=1 said out loud.
+ */
+export function demoLoginConfigured(): boolean {
+  if (process.env.VERCEL) return false;
+  if (new URL(publicOrigin()).hostname !== "localhost") return false;
+  return process.env.NODE_ENV !== "production" || process.env.CANTE_DEMO_LOGIN === "1";
+}
+
 /** The SDK has no mandatory database; the hosted sample needs one shared store. */
 export function demoPool(): pg.Pool | null {
   return process.env.DATABASE_URL ? pool(process.env.DATABASE_URL) : null;
@@ -56,14 +66,20 @@ function build(): Cante {
     clientKey: process.env.VERCEL ? (request) => request.headers.get("x-real-ip") : undefined,
     // Without DATABASE_URL (development only) every account is lost on restart.
     store: database ? postgresStore(demoPool()!) : memoryStore(),
-    // Never advertise approval when this hosted demo has no real human login.
-    ...(local && !process.env.VERCEL ? {
+    // Never advertise approval when this demo has no human login to approve with.
+    ...(demoLoginConfigured() ? {
       claim: {
         verificationPath: "/claim",
         scopes: { "owner:read": "See who approved you, and get a larger preview quota." },
       },
-      // MCP clients sign in here with OAuth; a person approves them at /consent.
-      oauth: { consentPath: "/consent" },
+      // MCP clients and personal agents sign in with OAuth: in the browser at /consent,
+      // or from a device with no browser by typing a code at /device.
+      oauth: { consentPath: "/consent", devicePath: "/device" },
+      scopeHints: {
+        "product:read": { changes: "none", personal_data: false },
+        "sandbox:preview": { changes: "reversible", personal_data: false },
+        "owner:read": { changes: "none", personal_data: true },
+      },
     } : {}),
     serviceName: "Cante demo",
     accountTtlSeconds: 24 * 3600,

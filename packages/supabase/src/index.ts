@@ -15,9 +15,10 @@ const columns = {
   codeExpiresAt: "code_expires_at",
   deniedAt: "denied_at",
   clientId: "client_id",
+  pendingUntil: "pending_until",
 } as const;
 type Field = keyof typeof columns;
-const times = new Set<Field>(["createdAt", "expiresAt", "revokedAt", "codeExpiresAt", "deniedAt"]);
+const times = new Set<Field>(["createdAt", "expiresAt", "revokedAt", "codeExpiresAt", "deniedAt", "pendingUntil"]);
 
 const toDb = (field: Field, value: unknown) =>
   times.has(field) && typeof value === "number" ? new Date(value) : value;
@@ -98,6 +99,20 @@ export function postgresStore(db: Queryable): Store {
     },
     async deleteAccountTokens(accountId) {
       await db.query("delete from public.cante_tokens where account_id = $1", [accountId]);
+    },
+    async revokeClient(clientHash, at) {
+      await db.query(
+        `insert into public.cante_revoked_clients (client_hash, revoked_at) values ($1, $2)
+         on conflict (client_hash) do nothing`,
+        [clientHash, new Date(at)],
+      );
+    },
+    async isClientRevoked(clientHash) {
+      const { rows } = await db.query(
+        "select 1 from public.cante_revoked_clients where client_hash = $1",
+        [clientHash],
+      );
+      return rows.length > 0;
     },
     async consume(limits, now) {
       const { rows } = await db.query("select public.cante_consume($1::jsonb, $2) as ok", [

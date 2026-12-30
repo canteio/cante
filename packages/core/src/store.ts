@@ -12,6 +12,11 @@ export interface Account {
   deniedAt: number | null;
   /** The OAuth client a person approved, for accounts made by the authorization code flow. */
   clientId?: string | null;
+  /**
+   * Set while a person has approved an OAuth client but the client hasn't picked up its tokens.
+   * Such an account can't be used and isn't listed. It stays pending until this time, then expires.
+   */
+  pendingUntil?: number | null;
 }
 
 export interface TokenRecord {
@@ -34,11 +39,16 @@ export interface Store {
   getAccount(id: string): Promise<Account | null>;
   revokeAccount(id: string, at: number): Promise<void>;
   updateAccount(id: string, patch: Partial<Omit<Account, "id">>): Promise<void>;
-  findAccounts(by: { claimHash: string } | { codeHash: string } | { ownerId: string }): Promise<Account[]>;
+  findAccounts(
+    by: { claimHash: string } | { codeHash: string } | { ownerId: string } | { clientId: string },
+  ): Promise<Account[]>;
   deleteAccountTokens(accountId: string): Promise<void>;
   saveToken(token: TokenRecord): Promise<void>;
   getToken(hash: string): Promise<TokenRecord | null>;
   deleteToken(hash: string): Promise<void>;
+  /** Block an OAuth client, by the SHA-256 of its client_id. Kept until the app removes it. */
+  revokeClient(clientHash: string, at: number): Promise<void>;
+  isClientRevoked(clientHash: string): Promise<boolean>;
   /**
    * Atomically spend one unit from every limit, or none of them.
    * Must hold under concurrent calls from multiple server instances.

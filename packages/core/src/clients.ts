@@ -246,11 +246,13 @@ export async function verifyClientAssertion(
     issuer: client.clientId,
     subject: client.clientId,
     audience: issuer,
-    requiredClaims: ["exp", "jti"],
+    requiredClaims: ["iat", "exp", "jti"],
     currentDate: new Date(now),
-    maxTokenAge: "10m",
+    maxTokenAge: "5m",
   });
-  if (Array.isArray(payload.aud) && payload.aud.length !== 1) throw new Error("aud must be the issuer only");
+  // Poppy 1.0 section 4.1: aud is the issuer as a single string, and exp at most 5 minutes after iat.
+  if (typeof payload.aud !== "string") throw new Error("aud must be the issuer, as a single string");
+  if (payload.exp! - payload.iat! > 300) throw new Error("the assertion lasts over 5 minutes");
   return payload.jti!;
 }
 

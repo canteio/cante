@@ -40,8 +40,9 @@ Differs from the spec, on purpose or not yet done:
 | `POST /agent/identity` | `{"type":"anonymous"}` returns `identity_assertion` and `claim_token` |
 | `POST /agent/identity/claim` | `claim_token` returns `user_code` and `verification_uri` |
 | `POST /oauth2/token` | Assertion (or single-use refresh token) to short-lived access token |
-| `POST /oauth2/revoke` | A token ends that token; an assertion closes the account |
+| `POST /oauth2/revoke` | An access token ends that token; a refresh token signs that client out; an assertion closes the account |
 | `GET /oauth2/authorize` | MCP and OAuth clients (when `oauth` is set) |
+| `POST /oauth2/device_authorization` | Device sign-in (when `oauth.devicePath` is set) |
 | `POST /oauth2/register` | Legacy RFC 7591 registration (when `oauth` is set) |
 | `/llms.txt` | Pointers to `auth.md` and the listed APIs |
 | `/.well-known/poppy.json` | Poppy 1.0 discovery of MCP and OpenAPI (when `apis` is set) |
@@ -55,8 +56,10 @@ sees the requested scopes and approves or declines. The agent polls `/oauth2/tok
 old tokens, rejects the old assertion and issues a new one. Codes last 10 minutes, one person can own
 an approval, and code entry is rate limited. The person can list and revoke their agents.
 
-Your app supplies the signed-in person's ID and CSRF protection. The demo's login lets anyone in and
-is restricted to localhost. Public demo deployments do not advertise or issue approval grants.
+Your app supplies the signed-in person's ID and CSRF protection. The demo's login lets anyone in, so
+it needs all of: a localhost `APP_ORIGIN`, not Vercel, `next dev` or `CANTE_DEMO_LOGIN=1`, and a request
+addressed to localhost. Public demo deployments do not advertise or issue approval grants. The typed
+code is kept in a cookie only the form sets, so no link can open the Approve screen with a code in it.
 
 Not implemented: ID-JAG and `service_auth` registration, the events (SET) receiver, proof of
 possession.
@@ -77,8 +80,15 @@ client registration and security pages (read Dec 29, 2026).
 - `resource` (RFC 8707) must be the origin or one of the listed APIs. Tokens are issued for the origin.
 - Clients authenticate with `none` (public) or `private_key_jwt` (ES256 or PS384, audience is the
   issuer only, single use). Keys come from `jwks_uri` on the `client_id` host, or inline `jwks`.
-- Refresh tokens rotate and only work for the client they were issued to.
-- Codes last 60 seconds and work once. Using one twice closes the account it made.
+- Refresh tokens rotate and only work for the client they were issued to. Using an old one again ends
+  the sign-in: every token of that account is deleted and the account is closed.
+- Codes last 60 seconds and work once. Using one twice closes the account it made. Until the client
+  redeems its code, the account is pending: it isn't listed and can't be used, and it expires in
+  2 minutes.
+- `cante.revokeClient(clientId)` blocks one client for good and closes every account it signed in to.
+  This works for registered clients too, since each registration gets its own `client_id`.
+- Client assertions must last at most 5 minutes and name the issuer as a single `aud` string.
+- Revoking a token issued to a client needs that client's authentication (RFC 7009).
 - Legacy dynamic registration (RFC 7591) for clients that don't have a metadata document, public
   clients only. Nothing is stored: the `client_id` is signed and carries its own redirect URIs. MCP
   deprecates this, so `dynamicRegistration: false` turns it off.
@@ -102,15 +112,33 @@ Tested with the official MCP TypeScript SDK 1.32.3 client (`auth()`), both with 
 with registration, in unit tests. Against the running demo, the same SDK registers and reaches the
 consent page. The approve click in a browser is not yet tested for this flow.
 
-Not implemented: pre-registered clients, OpenID Connect discovery, trust policies by domain, the
-device grant.
+### Device sign-in
+
+Turned on with `oauth.devicePath`, for agents with no browser (RFC 8628). The client posts to
+`/oauth2/device_authorization` and gets a `device_code`, an 8-letter `user_code` like `BCDF-GHJK`, and
+`verification_uri`. There is no `verification_uri_complete`: the person always types the code, so
+opening the link approves nothing. Your page at `devicePath` calls `lookupDevice(userCode, userId)`
+and `decideDevice(userCode, userId, approve)` from a CSRF-protected form. The client polls the token
+endpoint with the device grant every 5 seconds and gets `authorization_pending`, `slow_down`,
+`access_denied` or `expired_token` (10 minutes) until it's approved. Each poll authenticates the client
+the same way as the token endpoint. The device code works once, and the account stays pending until
+then. Code lookups are rate limited like claim codes.
+
+Tested in unit tests and against the demo in Chromium, with a registered client.
+
+Not implemented: pre-registered clients, OpenID Connect discovery, trust policies by domain.
 
 ## Poppy
 
 Poppy 1.0 (personalagentprotocol.org) is from Sierra and Meta. Checked by hand against the 1.0 spec,
 sections 3 to 5 (read Dec 29, 2026).
 
-- `poppy.json` lists the MCP and OpenAPI entries, with sign-in disabled.
+- `poppy.json` lists the MCP and OpenAPI entries. With `oauth` on, its `auth` block offers sign-in with
+  the scopes, and `scope_hints` when you set `scopeHints` (each scope says whether it changes things and
+  whether it reads personal data). Without `oauth`, sign-in is disabled.
+- Sign-in uses the OAuth pieces above: Direct Sign-In is the authorization code with PKCE, Device
+  Sign-In is the device grant, clients use metadata documents and `private_key_jwt`, refresh needs the
+  client's assertion, and sign-out revokes the refresh token.
 - `cante.poppySession(request)` checks `Poppy-Version` (1.x) and the `Poppy-Session` header: the
   delegation is signed by a key from the agent's `jwks_uri` (found through its client metadata, same
   host), lasts at most 24 hours, and names the key that signed the session (`kid` is its RFC 7638
@@ -118,13 +146,12 @@ sections 3 to 5 (read Dec 29, 2026).
   access token, `ath` must match and the token must have been issued to the same `client_id`. Errors are
   400 with `invalid_session` or `version_unsupported`.
 - Tested with sessions signed by the community SDK `@descope/poppy-agent` 2.0.0, and with hand-made
-  bad ones. That is not a conformance result.
+  bad ones. Sign-in is tested with our own requests, not that SDK. That is not a conformance result.
 
 The demo's MCP route doesn't call `poppySession`, because it uses no session claims; Poppy allows that.
 Call it before you use `sub` or `sid` to tell users apart.
 
-**Not implemented:** Poppy sign-in (it isn't advertised in `poppy.json` yet), `session_ended`,
-conversations, browser join and DPoP.
+**Not implemented:** `session_ended`, conversations, browser join and DPoP.
 
 ## Credentials
 
@@ -147,6 +174,9 @@ conversations, browser join and DPoP.
 | Long-lived Poppy delegations | At most 24 hours, and `iat` can't be in the future |
 | Clickjacking the approval pages | The demo sends `X-Frame-Options: DENY` and `frame-ancestors 'none'`; your pages must too |
 | Large payloads | 8 KiB limit on OAuth routes |
+| A stolen refresh token | Single use; reuse ends the whole sign-in |
+| One bad client | `revokeClient` blocks it and closes its accounts |
+| Approvals nobody redeems | Pending for 2 minutes, never listed or usable |
 | Database failure | The Supabase store throws, so requests fail closed |
 
 ## What is not defended
@@ -163,13 +193,7 @@ conversations, browser join and DPoP.
   The consent page shows the client's real host and warns about loopback redirects; it cannot prevent
   a person from approving.
 - A loopback redirect can be answered by any program on the person's computer.
-- A client registered at `/oauth2/register` can't be revoked on its own: its `client_id` is signed,
-  not stored. Turn registration off or change `secret` to end them all.
-- Reusing a refresh token fails, but doesn't end the other tokens of that account.
-- An approved OAuth request makes an account at once, even if the client never redeems its code.
-  It shows in `listAgents` and expires with the account.
-- The demo's anyone-can-log-in page turns on when the app's origin is localhost and it isn't on
-  Vercel. Set `APP_ORIGIN` on any other host.
+- Device sign-in has the same problem as claim codes: someone can ask a victim to type their code.
 - `postgresStore` assumes a server-side connection that owns the tables or is `service_role`.
 - Demo previews use local memory or an optional app-owned Postgres table; the hosted demo requires shared storage for the demonstration. Guest fixture previews expire after 24 hours.
 
@@ -178,7 +202,8 @@ conversations, browser join and DPoP.
 - Unit tests, and end-to-end tests against the Next.js demo with the bundled client, the official MCP
   client and the Poppy SDK above. The MCP SDK's OAuth client in unit tests, and up to consent against
   the demo.
-- The migrations and `postgresStore`, including approval, OAuth and restart, on local Postgres 16. Not yet
+- The migrations and `postgresStore`, including approval, OAuth, device sign-in, refresh reuse, client
+  revoke and restart, on local Postgres 16. Not yet
   run against a Supabase project.
-- The approval page in Chromium.
+- The approval and device pages in Chromium.
 - Not done: a real AI agent runtime, security review, PeakMV integration.

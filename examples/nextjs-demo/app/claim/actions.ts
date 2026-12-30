@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { cante } from "../../lib/cante";
 import { currentHuman, signInDemoHuman } from "../../lib/human";
+import { forgetCode, rememberCode, typedCode } from "../../lib/typed-code";
 
 export async function signIn() {
   await signInDemoHuman();
@@ -15,7 +16,8 @@ export async function decide(form: FormData) {
   const person = await currentHuman();
   if (!person) redirect("/claim");
   const approve = form.get("decision") === "approve";
-  const done = await cante.decideClaim(String(form.get("code")), person, approve);
+  const done = await cante.decideClaim(await typedCode("claim_code"), person, approve);
+  await forgetCode("claim_code");
   redirect(`/claim?result=${done ? (approve ? "approved" : "declined") : "invalid"}`);
 }
 
@@ -27,5 +29,6 @@ export async function revoke(form: FormData) {
 
 export async function review(form: FormData) {
   const code = String(form.get("code")).replace(/\D/g, "").slice(0, 6);
-  redirect(`/claim?code=${code}`);
+  await rememberCode("claim_code", code);
+  redirect("/claim?step=review");
 }

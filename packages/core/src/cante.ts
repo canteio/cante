@@ -28,6 +28,10 @@ const CLIENT_TYP = "cante-client+jwt";
 const REQUEST_TYP = "cante-authz+jwt";
 const CODE_TYP = "cante-code+jwt";
 const AUTH_CODE_SECONDS = 60;
+export const DEVICE_GRANT = "urn:ietf:params:oauth:grant-type:device_code";
+const DEVICE_SECONDS = 10 * 60;
+// RFC 8628 section 6.1: no vowels, so codes don't spell words.
+const USER_CODE_LETTERS = "BCDFGHJKLMNPQRSTVWXZ";
 
 export interface CanteConfig {
   /** Public origin of your app, e.g. "https://app.example.com". http is allowed for localhost only. */
@@ -57,12 +61,22 @@ export interface CanteConfig {
    */
   oauth?: {
     consentPath: string;
+    /**
+     * Device sign-in (RFC 8628) for agents with no browser. The agent shows the person a code, and
+     * the person types it on your page at `devicePath`, which calls `lookupDevice` and `decideDevice`.
+     */
+    devicePath?: string;
     /** RFC 7591 registration for clients without a metadata document. MCP deprecates it. Default true. */
     dynamicRegistration?: boolean;
     accountTtlSeconds?: number;
   };
   /** Fetches client metadata and keys. The default refuses redirects and private addresses. */
   fetchJson?: FetchJson;
+  /**
+   * Poppy 1.0 scope hints for poppy.json: whether a scope's actions change anything, and whether
+   * they show or change personal data. Each entry needs both fields.
+   */
+  scopeHints?: Record<string, { changes: "none" | "reversible" | "irreversible"; personal_data: boolean }>;
   /** MCP servers and OpenAPI documents to list in llms.txt and poppy.json. */
   apis?: { type: "mcp" | "openapi"; path: string; description: string }[];
   accountTtlSeconds?: number;
@@ -94,6 +108,7 @@ export type CanteEvent = {
     | "account.revoked"
     | "claim.denied"
     | "client.approved"
+    | "client.revoked"
     | "token.issued"
     | "token.revoked";
   accountId: string;
@@ -177,6 +192,14 @@ export function createCante(config: CanteConfig) {
   const oauthTtl = oauth?.accountTtlSeconds ?? claimedTtl;
   const dynamicRegistration = Boolean(oauth) && oauth?.dynamicRegistration !== false;
   const oauthScopes: Record<string, string> = { ...config.scopes, ...claim?.scopes };
+  const device = oauth?.devicePath ? oauth.devicePath : null;
+  const hints = config.scopeHints;
+  for (const [scope, hint] of Object.entries(hints ?? {})) {
+    if (!Object.hasOwn(oauthScopes, scope)) throw new Error(`cante: scopeHints names unknown scope ${scope}`);
+    if (!["none", "reversible", "irreversible"].includes(hint.changes) || typeof hint.personal_data !== "boolean") {
+      throw new Error(`cante: scopeHints.${scope} needs changes and personal_data`);
+    }
+  }
   // Anyone can name a new client_id URL, so outgoing fetches get a global cap of their own.
   const fetchJson = cachedFetch(async (target) => {
     const quota = { key: "fetch:global", max: limits.metadataFetchesPerHour, windowSeconds: 3600 };
@@ -196,12 +219,19 @@ export function createCante(config: CanteConfig) {
     revoke: "/oauth2/revoke",
     authorize: "/oauth2/authorize",
     register: "/oauth2/register",
+    device: "/oauth2/device_authorization",
   } as const;
   const url = (path: string) => origin + path;
   const challenge = (extra = "") =>
     `Bearer resource_metadata="${url(paths.resourceMetadata)}"${extra}`;
 
   const refreshAudience = url(paths.token);
+  // Markers for refresh tokens already used, and the scopes a device request asked for. Stored with
+  // the tokens under audiences of their own, so neither can ever be used as a token.
+  const usedAudience = `${refreshAudience}#used`;
+  const deviceAudience = url(paths.device);
+  const usedMarker = (tokenHash: string) => hash(`used ${tokenHash}`);
+  const deviceScopes = (accountId: string) => hash(`device ${accountId}`);
 
   const resourceMetadata = () => ({
     resource: origin,
@@ -221,6 +251,7 @@ export function createCante(config: CanteConfig) {
       "refresh_token",
       ...(claim ? [CLAIM_GRANT] : []),
       ...(oauth ? ["authorization_code"] : []),
+      ...(device ? [DEVICE_GRANT] : []),
     ],
     protected_resources: [origin],
     token_endpoint_auth_methods_supported: oauth ? ["none", "private_key_jwt"] : ["none"],
@@ -232,6 +263,7 @@ export function createCante(config: CanteConfig) {
       client_id_metadata_document_supported: true,
       authorization_response_iss_parameter_supported: true,
       ...(dynamicRegistration && { registration_endpoint: url(paths.register) }),
+      ...(device && { device_authorization_endpoint: url(paths.device) }),
     }),
     agent_auth: {
       skill: url(paths.authMd),
@@ -272,13 +304,14 @@ ${claimScopes.map((s) => `- \`${s}\`: ${claim.scopes[s]}`).join("\n")}
 ## Sign in
 
 - [Agent registration and authentication](${url(paths.authMd)}): how to register and get a token
-${oauth ? `- [OAuth sign-in for MCP clients](${url(paths.serverMetadata)}): authorization code with PKCE, a person approves. Client ID Metadata Documents supported.\n` : ""}${apis.length ? `- [Poppy discovery](${url(paths.poppy)}): tools for personal agents\n\n## APIs\n\n${apis.map((a) => `- [${a.type === "mcp" ? "MCP server" : "OpenAPI"}](${url(a.path)}): ${a.description}`).join("\n")}\n` : ""}`;
+${oauth ? `- [OAuth sign-in for MCP clients and personal agents](${url(paths.serverMetadata)}): authorization code with PKCE${device ? " or device sign-in" : ""}, a person approves. Client ID Metadata Documents supported.\n` : ""}${apis.length ? `- [Poppy discovery](${url(paths.poppy)}): tools for personal agents\n\n## APIs\n\n${apis.map((a) => `- [${a.type === "mcp" ? "MCP server" : "OpenAPI"}](${url(a.path)}): ${a.description}`).join("\n")}\n` : ""}`;
 
   // Poppy 1.0 discovery. Sign-in is not offered over Poppy yet; poppySession() verifies sessions.
   const poppy = () => ({
     protocol_version: "1.0",
     organization: { domain: new URL(origin).host, name: config.serviceName },
-    auth: { disabled: true },
+    // Sign-in is Poppy's Direct Sign-In (authorization code) and, with devicePath, Device Sign-In.
+    auth: oauth ? { scopes: oauthScopes, ...(hints && { scope_hints: hints }) } : { disabled: true },
     apis: apis.map((a) => ({ type: a.type, url: url(a.path), description: a.description })),
   });
 
@@ -403,7 +436,8 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
 
   async function activeAccount(id: string): Promise<Account | null> {
     const account = await store.getAccount(id);
-    return account && account.revokedAt === null && account.expiresAt > now() ? account : null;
+    const usable = account && account.revokedAt === null && account.expiresAt > now() && !account.pendingUntil;
+    return usable ? account : null;
   }
 
   async function verifyAssertion(assertion: string): Promise<{ id: string; claimed: boolean } | null> {
@@ -437,6 +471,7 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
       return oauthError("invalid_target", "unknown resource");
     }
     if (grant === "authorization_code" && oauth) return codeGrant(params);
+    if (grant === DEVICE_GRANT && device) return deviceGrant(params);
     if (grant !== JWT_BEARER_GRANT && grant !== "refresh_token") {
       return oauthError("unsupported_grant_type", `use ${JWT_BEARER_GRANT} or refresh_token`);
     }
@@ -449,7 +484,14 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
       subject = assertion?.id ?? null;
       claimed = assertion?.claimed ?? null;
     } else {
-      const record = await store.getToken(hash(params.get("refresh_token") ?? ""));
+      const presented = hash(params.get("refresh_token") ?? "");
+      const record = await store.getToken(presented);
+      // A used refresh token coming back means it leaked, so everything issued after it goes too.
+      const used = record ? null : await store.getToken(usedMarker(presented));
+      if (used?.audience === usedAudience) {
+        await endTokens(used.accountId);
+        return oauthError("invalid_grant", "refresh token was already used, so this sign-in has ended");
+      }
       if (record && record.audience === refreshAudience && record.expiresAt > now()) {
         // A refresh token from the authorization code flow only works for the client it was issued to.
         const clientId = (await store.getAccount(record.accountId))?.clientId;
@@ -457,13 +499,22 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
           const client = await authenticateClient(params, clientId);
           if (!client.ok) return client.response;
         }
-        // The store's atomic counter makes each refresh token single use.
+        // The store's atomic counter makes each refresh token single use, even under a race.
         const once = { key: `refresh:${record.hash}`, max: 1, windowSeconds: accountTtl };
-        if (await store.consume([once], now())) {
-          await store.deleteToken(record.hash);
-          subject = record.accountId;
-          allowed = record.scopes;
+        if (!(await store.consume([once], now()))) {
+          await endTokens(record.accountId);
+          return oauthError("invalid_grant", "refresh token was already used, so this sign-in has ended");
         }
+        await store.deleteToken(record.hash);
+        await store.saveToken({
+          hash: usedMarker(record.hash),
+          accountId: record.accountId,
+          scopes: [],
+          audience: usedAudience,
+          expiresAt: record.expiresAt,
+        });
+        subject = record.accountId;
+        allowed = record.scopes;
       }
     }
     const account = subject ? await activeAccount(subject) : null;
@@ -637,7 +688,7 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
   async function listAgents(personId: string) {
     const accounts = await store.findAccounts({ ownerId: personId });
     return accounts
-      .filter((a) => a.revokedAt === null && a.expiresAt > now())
+      .filter((a) => a.revokedAt === null && a.expiresAt > now() && !a.pendingUntil)
       .map((a) => ({
         accountId: a.id,
         createdAt: a.createdAt,
@@ -657,16 +708,52 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
     config.onEvent?.({ type: "account.revoked", accountId });
   }
 
+  /**
+   * End every token of an account. An account made by an OAuth client has nothing else to sign in
+   * with, so it is closed too: the person approves the client again to get it back.
+   */
+  async function endTokens(accountId: string): Promise<void> {
+    await store.deleteAccountTokens(accountId);
+    config.onEvent?.({ type: "token.revoked", accountId });
+    if ((await store.getAccount(accountId))?.clientId) await revokeAccount(accountId);
+  }
+
+  /**
+   * Block one OAuth client, registered or metadata document, and close every account it holds.
+   * It can't sign in again on this server. Returns how many accounts were closed.
+   */
+  async function revokeClient(clientId: string): Promise<number> {
+    await store.revokeClient(hash(clientId), now());
+    const accounts = await store.findAccounts({ clientId });
+    for (const account of accounts) {
+      await store.deleteAccountTokens(account.id);
+      if (account.revokedAt === null) await revokeAccount(account.id);
+      config.onEvent?.({ type: "client.revoked", accountId: account.id });
+    }
+    return accounts.length;
+  }
+
   // RFC 7009: answer 200 whether or not the token was known.
   async function revoke(request: Request): Promise<Response> {
     const params = await form(request);
     const value = params?.get("token");
     if (!value) return oauthError("invalid_request", "token is required");
     const record = await store.getToken(hash(value));
-    if (record) {
-      await store.deleteToken(record.hash);
-      config.onEvent?.({ type: "token.revoked", accountId: record.accountId });
-    } else {
+    if (record?.audience === origin || record?.audience === refreshAudience) {
+      // RFC 7009: a client's token is revoked only by that client.
+      const clientId = (await store.getAccount(record.accountId))?.clientId;
+      if (clientId) {
+        const client = await authenticateClient(params!, clientId);
+        if (!client.ok) return client.response;
+      }
+      if (record.audience === refreshAudience) {
+        // Signing out: the refresh token takes the access tokens issued with it along.
+        await endTokens(record.accountId);
+      } else {
+        await store.deleteToken(record.hash);
+        config.onEvent?.({ type: "token.revoked", accountId: record.accountId });
+      }
+    } else if (!record) {
       const assertion = await verifyAssertion(value);
       if (assertion) await revokeAccount(assertion.id);
     }
@@ -688,6 +775,7 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
     new Response(null, { status: 302, headers: { location, "cache-control": "no-store" } });
 
   async function resolveClient(clientId: string): Promise<ClientInfo> {
+    if (await store.isClientRevoked(hash(clientId))) throw new Error("this client was revoked");
     if (!clientId.startsWith(DCR_PREFIX)) return resolveClientMetadata(clientId, fetchJson);
     if (!dynamicRegistration) throw new Error("registration is off on this server");
     const { payload } = await jwtVerify(clientId.slice(DCR_PREFIX.length), key, {
@@ -861,11 +949,14 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
       redirectTo(pending.redirect_uri, { ...params, state: pending.state, iss: origin });
     if (!approve) return back({ error: "access_denied", error_description: "the person declined" });
 
+    // The account stays pending, unusable and unlisted, until the client redeems its code. If the
+    // code is never redeemed, the account expires with it.
     const time = now();
+    const pickUpBy = time + AUTH_CODE_SECONDS * 2 * 1000;
     const account: Account = {
       id: `agent_${randomUUID()}`,
       createdAt: time,
-      expiresAt: time + oauthTtl * 1000,
+      expiresAt: pickUpBy,
       revokedAt: null,
       ownerId: personId,
       claimHash: null,
@@ -873,6 +964,7 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
       codeExpiresAt: null,
       deniedAt: null,
       clientId: pending.client_id,
+      pendingUntil: pickUpBy,
     };
     await store.createAccount(account);
     // The code names only the new account, so the person's own id never reaches the client.
@@ -927,14 +1019,167 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
       await revokeAccount(code.sub);
       return oauthError("invalid_grant", "code already used");
     }
-    const account = await activeAccount(code.sub);
-    if (!account || account.clientId !== code.client_id) {
-      return oauthError("invalid_grant", "grant is invalid, expired or revoked");
-    }
+    const account = await activate(code.sub, code.client_id);
+    if (!account) return oauthError("invalid_grant", "grant is invalid, expired or revoked");
     if (!(await store.consume([tokenQuota(account)], now()))) {
       return oauthError("rate_limited", "token quota reached", 429);
     }
     return json(await issue(account, code.scope.split(" ")));
+  }
+
+  /** Turn a pending account into a working one, now that its client has picked it up. */
+  async function activate(accountId: string, clientId: string): Promise<Account | null> {
+    const found = await store.getAccount(accountId);
+    if (!found || found.revokedAt !== null || found.clientId !== clientId || !found.ownerId) return null;
+    if (!found.pendingUntil || found.pendingUntil <= now()) return null;
+    const patch = {
+      pendingUntil: null,
+      claimHash: null,
+      codeHash: null,
+      codeExpiresAt: null,
+      expiresAt: now() + oauthTtl * 1000,
+    };
+    await store.updateAccount(found.id, patch);
+    return { ...found, ...patch };
+  }
+
+  // Device sign-in (RFC 8628, experimental). The pending request is an account that can't be used
+  // yet: its claimHash holds the device code and its codeHash the user code, both hashed.
+
+  const normalizeUserCode = (code: string) => code.toUpperCase().replace(/[^A-Z]/g, "");
+
+  async function deviceAuthorization(request: Request): Promise<Response> {
+    const params = await form(request);
+    if (!params) return oauthError("invalid_request", "body too large", 413);
+    const quota: Limit[] = [{ key: "device:global", max: limits.registrationsPerHour, windowSeconds: 3600 }];
+    const caller = config.clientKey?.(request);
+    if (caller) {
+      quota.push({ key: `device:client:${hash(caller)}`, max: limits.registrationsPerClientPerHour, windowSeconds: 3600 });
+    }
+    if (!(await store.consume(quota, now()))) {
+      return oauthError("rate_limited", "too many device requests", 429);
+    }
+    const clientId = params.get("client_id");
+    if (!clientId) return oauthError("invalid_client", "client_id is required", 401);
+    const auth = await authenticateClient(params, clientId);
+    if (!auth.ok) return auth.response;
+    const resource = params.get("resource");
+    if (resource !== null && !knownResource(resource)) return oauthError("invalid_target", "unknown resource");
+    const requested = params.get("scope")?.split(" ").filter(Boolean) ?? [];
+    if (requested.some((s) => !Object.hasOwn(oauthScopes, s))) return oauthError("invalid_scope", "unknown scope");
+    const scopes = requested.length ? [...new Set(requested)] : scopeNames;
+
+    const time = now();
+    const deviceCode = `cante_dc_${randomBytes(32).toString("base64url")}`;
+    let userCode = "";
+    do userCode = Array.from({ length: 8 }, () => USER_CODE_LETTERS[randomInt(USER_CODE_LETTERS.length)]).join("");
+    while ((await byUserCode(userCode)) !== null);
+    const until = time + DEVICE_SECONDS * 1000;
+    const account: Account = {
+      id: `agent_${randomUUID()}`,
+      createdAt: time,
+      expiresAt: until,
+      revokedAt: null,
+      ownerId: null,
+      claimHash: hash(deviceCode),
+      codeHash: hash(userCode),
+      codeExpiresAt: until,
+      deniedAt: null,
+      clientId,
+      pendingUntil: until,
+    };
+    await store.createAccount(account);
+    await store.saveToken({ hash: deviceScopes(account.id), accountId: account.id, scopes, audience: deviceAudience, expiresAt: until });
+    return json({
+      device_code: deviceCode,
+      user_code: `${userCode.slice(0, 4)}-${userCode.slice(4)}`,
+      // The person types the code. It is never put in the link, so opening the link approves nothing.
+      verification_uri: url(device!),
+      expires_in: DEVICE_SECONDS,
+      interval: POLL_SECONDS,
+    });
+  }
+
+  /** The device request waiting on this user code, if it can still be decided. */
+  async function byUserCode(code: string): Promise<Account | null> {
+    const normalized = normalizeUserCode(code);
+    if (normalized.length !== 8) return null;
+    const found = await store.findAccounts({ codeHash: hash(normalized) });
+    return (
+      found.find(
+        (a) => a.clientId && a.revokedAt === null && (a.pendingUntil ?? 0) > now() && (a.codeExpiresAt ?? 0) > now(),
+      ) ?? null
+    );
+  }
+
+  /**
+   * What a signed-in person is asked to approve for device sign-in. `personId` comes from your login.
+   * `clientName` is chosen by the client itself; show `clientHost` as the name to trust.
+   */
+  async function lookupDevice(userCode: string, personId: string) {
+    const quota = [
+      { key: `code:${hash(personId)}`, max: 10, windowSeconds: 3600 },
+      { key: "code:global", max: 500, windowSeconds: 3600 },
+    ];
+    if (!device || !(await store.consume(quota, now()))) return null;
+    const account = await byUserCode(userCode);
+    if (!account || account.ownerId || account.deniedAt) return null;
+    const asked = await store.getToken(deviceScopes(account.id));
+    let client: ClientInfo;
+    try {
+      client = await resolveClient(account.clientId!);
+    } catch {
+      return null;
+    }
+    return {
+      accountId: account.id,
+      clientId: client.clientId,
+      clientName: client.clientName,
+      /** Null for a client registered with /oauth2/register, which proves no domain. */
+      clientHost: client.clientId.startsWith(DCR_PREFIX) ? null : new URL(client.clientId).host,
+      scopes: Object.fromEntries((asked?.scopes ?? []).map((s) => [s, oauthScopes[s] ?? s])),
+    };
+  }
+
+  /** Approve or decline a device request. Call it for a signed-in person, on a CSRF-protected request. */
+  async function decideDevice(userCode: string, personId: string, approve: boolean): Promise<boolean> {
+    const pending = await lookupDevice(userCode, personId);
+    if (!pending) return false;
+    const once = { key: `device-decide:${pending.accountId}`, max: 1, windowSeconds: DEVICE_SECONDS };
+    if (!(await store.consume([once], now()))) return false;
+    if (!approve) {
+      await store.updateAccount(pending.accountId, { deniedAt: now(), codeHash: null });
+      config.onEvent?.({ type: "claim.denied", accountId: pending.accountId });
+      return true;
+    }
+    await store.updateAccount(pending.accountId, { ownerId: personId, codeHash: null });
+    config.onEvent?.({ type: "client.approved", accountId: pending.accountId });
+    return true;
+  }
+
+  async function deviceGrant(params: URLSearchParams): Promise<Response> {
+    const [found] = await store.findAccounts({ claimHash: hash(params.get("device_code") ?? "") });
+    if (!found?.clientId || found.revokedAt !== null || !found.pendingUntil) {
+      return oauthError("invalid_grant", "device code is invalid or was already used");
+    }
+    // Every poll carries the client's own authentication.
+    const auth = await authenticateClient(params, found.clientId);
+    if (!auth.ok) return auth.response;
+    const poll = { key: `device-poll:${found.id}`, max: 1, windowSeconds: POLL_SECONDS };
+    if (!(await store.consume([poll], now()))) return oauthError("slow_down", "poll less often");
+    if (found.deniedAt) return oauthError("access_denied", "the person declined");
+    if (found.pendingUntil <= now()) return oauthError("expired_token", "start device sign-in again");
+    if (!found.ownerId) return oauthError("authorization_pending", "waiting for the person to approve");
+    const once = { key: `device-use:${found.id}`, max: 1, windowSeconds: DEVICE_SECONDS * 2 };
+    if (!(await store.consume([once], now()))) return oauthError("invalid_grant", "device code was already used");
+    const asked = await store.getToken(deviceScopes(found.id));
+    const account = asked ? await activate(found.id, found.clientId) : null;
+    if (!account) return oauthError("invalid_grant", "grant is invalid, expired or revoked");
+    await store.deleteToken(asked!.hash);
+    if (!(await store.consume([tokenQuota(account)], now()))) {
+      return oauthError("rate_limited", "token quota reached", 429);
+    }
+    return json(await issue(account, asked!.scopes));
   }
 
   /** RFC 7591 for older MCP clients. Public clients only; the client_id carries its own metadata. */
@@ -986,9 +1231,11 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
         ? meta.client_name.trim().slice(0, 100)
         : "Unnamed client";
     const issuedAt = Math.floor(now() / 1000);
+    // The jti makes each registration its own client, so one can be revoked alone.
     const signed = await new SignJWT({ client_name: name, redirect_uris: redirects })
       .setProtectedHeader({ alg: "HS256", typ: CLIENT_TYP })
       .setIssuer(origin)
+      .setJti(randomUUID())
       .setIssuedAt(issuedAt)
       .sign(key);
     return json(
@@ -1075,6 +1322,7 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
       ...(claim && { [paths.claim]: requestClaim }),
       [paths.revoke]: revoke,
       ...(dynamicRegistration && { [paths.register]: registerClient }),
+      ...(device && { [paths.device]: deviceAuthorization }),
     };
     if (request.method === "GET" && oauth && pathname === paths.authorize) return authorizeEndpoint(request);
     if (request.method === "GET" && Object.hasOwn(get, pathname)) return get[pathname]!();
@@ -1143,6 +1391,9 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
     decideClaim,
     lookupAuthorization,
     decideAuthorization,
+    lookupDevice,
+    decideDevice,
+    revokeClient,
     poppySession,
     listAgents,
     revokeOwnedAgent,

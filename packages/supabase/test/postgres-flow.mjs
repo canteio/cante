@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import pg from "pg";
-import { createCante, CLAIM_GRANT, JWT_BEARER_GRANT } from "@canteio/core";
+import { createCante, CLAIM_GRANT, DEVICE_GRANT, JWT_BEARER_GRANT } from "@canteio/core";
 import { postgresStore } from "@canteio/supabase";
 
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
@@ -19,7 +19,7 @@ const build = () =>
     serviceName: "pg",
     scopes: { read: "Read." },
     claim: { verificationPath: "/claim", scopes: { publish: "Publish." } },
-    oauth: { consentPath: "/consent" },
+    oauth: { consentPath: "/consent", devicePath: "/device" },
     fetchJson: async () => ({ client_id: clientId, client_name: "pg client", redirect_uris: [redirectUri] }),
     now: () => time,
   });
@@ -59,6 +59,7 @@ const query = new URLSearchParams({
 const start = await cante.handle(new Request(`${origin}/oauth2/authorize?${query}`));
 const ticket = new URL(start.headers.get("location")).searchParams.get("request");
 const code = new URL(await cante.decideAuthorization(ticket, "pg-person", true)).searchParams.get("code");
+assert.deepEqual(await cante.listAgents("pg-person"), [], "no account until the code is redeemed");
 cante = build();
 const tokens = await post("/oauth2/token", String(new URLSearchParams({
   grant_type: "authorization_code", code, client_id: clientId, redirect_uri: redirectUri, code_verifier: verifier,
@@ -66,6 +67,21 @@ const tokens = await post("/oauth2/token", String(new URLSearchParams({
 assert.ok((await call(tokens.access_token, "read")).ok);
 assert.equal((await cante.listAgents("pg-person"))[0].clientId, clientId);
 
+// Refresh reuse ends the sign-in.
+const fresh = await post("/oauth2/token", String(new URLSearchParams({ grant_type: "refresh_token", refresh_token: tokens.refresh_token, client_id: clientId })));
+await post("/oauth2/token", String(new URLSearchParams({ grant_type: "refresh_token", refresh_token: tokens.refresh_token, client_id: clientId })));
+assert.equal((await call(fresh.access_token, "read")).ok, false);
+
+// Device sign-in, then revoking the client blocks it.
+const started = await post("/oauth2/device_authorization", `client_id=${encodeURIComponent(clientId)}`);
+assert.ok(await cante.decideDevice(started.user_code, "pg-person", true));
+const device = await post("/oauth2/token", String(new URLSearchParams({ grant_type: DEVICE_GRANT, device_code: started.device_code, client_id: clientId })));
+assert.ok((await call(device.access_token, "read")).ok);
+assert.equal(await cante.revokeClient(clientId), 2);
+assert.equal((await call(device.access_token, "read")).ok, false);
+const blocked = await post("/oauth2/device_authorization", `client_id=${encodeURIComponent(clientId)}`);
+assert.equal(blocked.error, "invalid_client");
+
 await cante.cleanup();
 await pool.end();
-console.log("PASS: approval, OAuth and restart through postgresStore");
+console.log("PASS: approval, OAuth, device sign-in, refresh reuse, client revoke and restart through postgresStore");

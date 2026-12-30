@@ -15,7 +15,7 @@ export default async function Consent({
     return (
       <main>
         <h1>Connect an app</h1>
-        {demoLoginAllowed() ? (
+        {(await demoLoginAllowed()) ? (
           <form action={signIn}>
             <p className="muted">Sign in first. This demo login stands in for your real one.</p>
             <input type="hidden" name="request" value={ticket} />

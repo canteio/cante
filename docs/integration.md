@@ -26,6 +26,11 @@ integration with Next.js route handlers.
    requirement; a different database requires implementing and testing the Store interface.
 5. If more access needs user authorization, connect your genuine signed-in user and CSRF-protected
    approval flow. Never implement the localhost demo login in production.
+6. For agents with no browser, set `oauth.devicePath` and add a page like the example's
+   `app/device`, where a signed-in person types the agent's code.
+
+A custom Store must also implement `revokeClient` and `isClientRevoked` and keep `pendingUntil` on
+accounts. With `@canteio/supabase`, apply `sql/003_cante_pending_and_revoked_clients.sql`.
 
 The agent-side test harness can use the service's HTTPS URL alone. Follow the advertised
 `auth.md` and OAuth discovery, store credentials securely, and verify actual capability success in

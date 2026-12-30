@@ -18,7 +18,7 @@ async function start(origin: string) {
   const next = fromDemo.resolve("next/package.json");
   server = spawn(process.execPath, [`${dirname(next)}/dist/bin/next`, "start", "-p", String(port)], {
     cwd: demo,
-    env: { ...process.env, APP_ORIGIN: origin, CANTE_EPHEMERAL_DEMO: "1", CANTE_SECRET: "test-secret-".repeat(4) },
+    env: { ...process.env, APP_ORIGIN: origin, CANTE_EPHEMERAL_DEMO: "1", CANTE_DEMO_LOGIN: "1", CANTE_SECRET: "test-secret-".repeat(4) },
     stdio: "ignore",
   });
   for (let i = 0; i < 100; i++) {

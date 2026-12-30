@@ -5,6 +5,7 @@ export function memoryStore(): Store {
   const accounts = new Map<string, Account>();
   const tokens = new Map<string, TokenRecord>();
   const counters = new Map<string, { used: number; expiresAt: number }>();
+  const revokedClients = new Map<string, number>();
 
   return {
     async createAccount(account) {
@@ -37,6 +38,12 @@ export function memoryStore(): Store {
     },
     async deleteToken(hash) {
       tokens.delete(hash);
+    },
+    async revokeClient(clientHash, at) {
+      if (!revokedClients.has(clientHash)) revokedClients.set(clientHash, at);
+    },
+    async isClientRevoked(clientHash) {
+      return revokedClients.has(clientHash);
     },
     // No await between the check and the write, so this is atomic in one process.
     async consume(limits: Limit[], now) {
