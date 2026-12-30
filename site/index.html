@@ -41,7 +41,7 @@
         "@type": "SoftwareApplication",
         "name": "Cante",
         "applicationCategory": "DeveloperApplication",
-        "operatingSystem": "Any (Node.js 22 or newer)",
+        "operatingSystem": "Node.js 22+, Bun, Deno or Cloudflare Workers",
         "url": "https://cante.io/",
         "downloadUrl": "https://www.npmjs.com/package/@canteio/core",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
@@ -68,6 +68,11 @@
             "@type": "Question",
             "name": "Is Cante free?",
             "acceptedAnswer": { "@type": "Answer", "text": "Yes. It is MIT licensed, runs inside your app, and needs no Cante account or Cante servers." }
+          },
+          {
+            "@type": "Question",
+            "name": "Which frameworks and runtimes does it work with?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Next.js has its own package, and there are Express and Hono examples. Anything with web Request and Response can call cante.handle. Tests run on Node 22, Bun, Deno and Cloudflare Workers on every push. On Workers, clients that need Cante to fetch their keys can't sign in yet." }
           },
           {
             "@type": "Question",
@@ -237,6 +242,13 @@
         <summary>Is it free? Do I need a Cante account?</summary>
         <p>It's free under the MIT license. It runs inside your app, so there's no Cante account and no
           Cante server in the middle.</p>
+      </details>
+      <details>
+        <summary>Which frameworks and runtimes does it work with?</summary>
+        <p>Next.js has its own package, and there are Express and Hono examples. Anything with web
+          <code>Request</code> and <code>Response</code> can call <code>cante.handle</code>. Tests run on Node 22,
+          Bun, Deno and Cloudflare Workers on every push. On Workers, clients that need Cante to fetch their
+          keys can't sign in yet.</p>
       </details>
       <details>
         <summary>Why not just use WorkOS?</summary>

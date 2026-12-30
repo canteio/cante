@@ -20,6 +20,8 @@ To add Cante to an app, follow the setup guide below step by step and ask the pe
 - [@canteio/nextjs](https://www.npmjs.com/package/@canteio/nextjs): canteRoutes and withAgent for the Next.js App Router
 - [@canteio/supabase](https://www.npmjs.com/package/@canteio/supabase): postgresStore for Supabase or any Postgres
 
+Other frameworks: Express and Hono examples are in the repo's examples folder, and any server with web Request and Response can call cante.handle(request). Core's tests run on Node 22, Bun, Deno and Cloudflare Workers (with nodejs_compat; there, clients that need their metadata or keys fetched can't sign in).
+
 ## Optional
 
 - [Playground](https://cante.io/playground): the real @canteio/core running in the browser, with a sample agent signing up for a small notes app. Nothing leaves the browser
