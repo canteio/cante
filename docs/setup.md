@@ -14,6 +14,7 @@ person that, and don't call the result certified or conformant.
   `@canteio/core` only and send the Cante paths in step 4 to `cante.handle(request)`. See
   "Runtimes" in `docs/protocol.md` for what's tested where. Vercel Edge and Deno Deploy are
   untested, so say so before relying on one.
+- **Hono:** `@canteio/core` only. Copy the pattern in `examples/hono/app.js`.
 - **Express:** use `@canteio/core` and copy the small adapter in `examples/express/web.js`. Ask
   the person before adding it. Don't put `express.json()` in front of the Cante routes.
 

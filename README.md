@@ -75,8 +75,8 @@ export const GET = withAgent(cante, "notes:read", async (request, agent) =>
 );
 ```
 
-Using Express? See [examples/express](examples/express). Anything with web `Request`/`Response`
-can call `cante.handle(request)` directly. Tests run on Node, Bun, Deno and Cloudflare Workers,
+Using Express or Hono? See [examples/express](examples/express) and [examples/hono](examples/hono).
+Anything with web `Request`/`Response` can call `cante.handle(request)` directly. Tests run on Node, Bun, Deno and Cloudflare Workers,
 with limits listed under [Runtimes](docs/protocol.md#runtimes). The [setup guide](docs/setup.md) walks a coding agent
 through all of it, including approval, MCP sign-in and Poppy.
 

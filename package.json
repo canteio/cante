@@ -13,7 +13,7 @@
     "test:sql": "pnpm build && packages/supabase/test/sql.sh",
     "test:e2e": "pnpm build && pnpm --filter nextjs-demo build && node --import tsx --test --test-concurrency=1 tests/e2e/*.test.ts",
     "demo": "pnpm build && pnpm --filter nextjs-demo dev",
-    "test:static": "pnpm build && node --test tests/demo-smoke.test.mjs tests/playground.test.mjs tests/express.test.mjs"
+    "test:static": "pnpm build && node --test tests/demo-smoke.test.mjs tests/playground.test.mjs tests/express.test.mjs tests/hono.test.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.15.0",

@@ -229,5 +229,6 @@ isolate, so use a shared store there. `supabaseStore` has not been tried on Work
   revoke and restart, on local Postgres 16. Not yet
   run against a Supabase project.
 - The approval and device pages in Chromium.
-- The agent client against an in-memory app, the Express example, and the playground's nine steps.
+- The agent client against an in-memory app, the Express and Hono examples, and the playground's
+  nine steps.
 - Not done: a real AI agent runtime, security review, PeakMV integration.
