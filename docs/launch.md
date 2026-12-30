@@ -1,7 +1,9 @@
 # Launch checklist
 
-What's left before Cante is public. Everything here needs the founder's own accounts or money,
-so nothing in this list has been done for you.
+Where launch stands. What's left needs the founder's own accounts or money.
+
+- Done: npm, the cante.io site, a launch video and the ad.
+- Left: the hosted demo, and a screen recording against it.
 
 ## 1. Publish to npm
 
@@ -33,12 +35,14 @@ Once it works, send the static site's Log in page to it by adding this to the ro
 
 ## 3. Domain
 
-Buy one, add it to the Vercel project in Domains, and set `APP_ORIGIN` to the exact
-`https://` origin. Agents use that origin, so pick it before you share the demo.
+cante.io serves the static site. For the demo, add a subdomain such as `demo.cante.io` to the demo's
+Vercel project in Domains, and set `APP_ORIGIN` to that exact `https://` origin. Agents use that
+origin, so pick it before you share the demo.
 
 ## 4. 20-second demo video
 
-Screen-record one take, no voice needed:
+`site/media/cante-launch.mp4` is an animated launch video, and `cante-ad.mp4` is the ad on the home
+page. Still to do: a real screen recording, one take, no voice needed:
 
 1. (0 to 3s) The home page.
 2. (3 to 6s) Click Log in, then Log in with AI agent, then Copy.
