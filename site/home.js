@@ -56,3 +56,26 @@ if (!stillPage && "IntersectionObserver" in window) {
     watcher.observe(section);
   }
 }
+
+// The ad plays muted on its own. The button restarts it with sound, then toggles it.
+const film = document.querySelector("[data-film]");
+const sound = document.querySelector("[data-film-sound]");
+if (film && sound) {
+  if (stillPage) {
+    film.removeAttribute("autoplay");
+    film.pause();
+  }
+  sound.addEventListener("click", () => {
+    if (film.muted || film.paused) {
+      film.muted = false;
+      film.currentTime = 0;
+      film.play();
+      sound.textContent = "Mute";
+      sound.setAttribute("aria-label", "Mute");
+    } else {
+      film.muted = true;
+      sound.textContent = "Play with sound";
+      sound.setAttribute("aria-label", "Play with sound");
+    }
+  });
+}
