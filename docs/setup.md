@@ -10,9 +10,11 @@ person that, and don't call the result certified or conformant.
 ## 1. Check the app
 
 - **Next.js App Router:** use `@canteio/core` and `@canteio/nextjs` as below.
-- **Anything with web `Request`/`Response` (Hono, Remix, SvelteKit, Bun, Deno, Workers):** use
-  `@canteio/core` only and send the Cante paths in step 4 to `cante.handle(request)`.
-- **Express or similar:** ask the person before adding a Request adapter. Cante has none built in.
+- **Anything with web `Request`/`Response` on Node 22+ (Hono, Remix, SvelteKit):** use
+  `@canteio/core` only and send the Cante paths in step 4 to `cante.handle(request)`. Cante is only
+  tested on Node. Bun, Deno and edge runtimes are untested, so say so before relying on one.
+- **Express:** use `@canteio/core` and copy the small adapter in `examples/express/web.js`. Ask
+  the person before adding it. Don't put `express.json()` in front of the Cante routes.
 
 Ask the person which features an agent should reach without a human login. Start with one
 read-only thing. Never expose admin routes or another user's data.
