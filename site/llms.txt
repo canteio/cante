@@ -1,6 +1,6 @@
 # Cante
 
-> Cante is a free, open-source (MIT) TypeScript kit that lets AI agents sign up for a web app and log in with their own limited account, with no signup form, password or API key. It runs inside the app, next to its existing login, and speaks three protocols: auth.md (agents register on their own), MCP OAuth (coding assistants sign in for a person, who approves) and Poppy (signed requests from personal agents). Packages: @canteio/core, @canteio/nextjs, @canteio/supabase, version 0.1.0 on npm.
+> Cante is a free, open-source (MIT) TypeScript kit that lets AI agents sign up for a web app and log in with their own limited account, with no signup form, password or API key. It runs inside the app, next to its existing login, and speaks three protocols: auth.md (agents register on their own), MCP OAuth (coding assistants sign in for a person, who approves) and Poppy (signed requests from personal agents). Packages: @canteio/core, @canteio/nextjs, @canteio/supabase, version 0.2.0 on npm.
 
 Status: early. All three protocols are experimental, checked by hand against each spec and tested with the official MCP and Poppy SDKs, not certified. No Cante account or hosted service is involved. This site (cante.io) is static and has no agent sign-up of its own; apps that install Cante serve their own /auth.md.
 

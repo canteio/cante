@@ -5,7 +5,7 @@ so nothing in this list has been done for you.
 
 ## 1. Publish to npm
 
-Done on Dec 29, 2026: `@canteio/core`, `@canteio/nextjs` and `@canteio/supabase` 0.1.0 are on npm
+Done on Dec 29, 2026: `@canteio/core`, `@canteio/nextjs` and `@canteio/supabase` 0.1.0 are on npm. 0.2.0 followed on Dec 30 (security fixes, Poppy and device sign-in, one-tap approval)
 with provenance (the `@cante` scope was taken). `NPM_TOKEN` is a granular token with read and write
 on all packages, saved in the repo's Actions secrets.
 
