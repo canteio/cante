@@ -9,6 +9,7 @@ To add Cante to an app, follow the setup guide below step by step and ask the pe
 ## Docs
 
 - [Setup guide for coding agents](https://raw.githubusercontent.com/canteio/cante/main/docs/setup.md): install, one config file, wrap routes, optional approval, MCP consent and Poppy
+- [For agent builders](https://raw.githubusercontent.com/canteio/cante/main/docs/agents.md): sign in to Cante apps from TypeScript with connect(), keep the credential, ask for approval, sign out
 - [Protocol and threat model](https://raw.githubusercontent.com/canteio/cante/main/docs/protocol.md): exactly which parts of auth.md, MCP auth and Poppy work, and what is defended
 - [README](https://raw.githubusercontent.com/canteio/cante/main/README.md): overview and how to run the demo
 - [Core package README](https://raw.githubusercontent.com/canteio/cante/main/packages/core/README.md): the createCante API

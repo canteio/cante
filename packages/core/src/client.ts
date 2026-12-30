@@ -20,10 +20,15 @@ export interface ClaimRequest {
 export interface Session {
   credential: AgentCredential;
   scopes: string[];
-  /** fetch for same-origin paths, with the access token attached and renewed once on 401. */
+  /**
+   * fetch for same-origin paths, with the access token attached and renewed once on 401. Still 401
+   * means the account is gone (signed out, revoked or expired): connect again to start over.
+   */
   fetch(path: string, init?: RequestInit): Promise<Response>;
   /** Ask a person to approve this agent. On success the session gains their scopes. */
   requestApproval(): Promise<ClaimRequest>;
+  /** End this agent's account on the service. The saved credential stops working. */
+  signOut(): Promise<void>;
 }
 
 /**
@@ -53,6 +58,7 @@ export async function connect(serviceUrl: string, saved?: AgentCredential): Prom
   const issuer = sameOrigin(origin, resource.authorization_servers?.[0]);
   const server = await request(new URL("/.well-known/oauth-authorization-server", issuer).href);
   const tokenEndpoint = sameOrigin(origin, server.token_endpoint);
+  const scopesOf = (value: unknown) => String(value ?? "").split(" ").filter(Boolean);
 
   let credential = saved;
   if (credential && credential.origin !== origin) {
@@ -88,7 +94,7 @@ export async function connect(serviceUrl: string, saved?: AgentCredential): Prom
 
   const session: Session = {
     credential,
-    scopes: String(token.scope ?? "").split(" "),
+    scopes: scopesOf(token.scope),
     async requestApproval() {
       const { claimToken } = session.credential;
       if (!claimToken) throw new Error("this service has no approval flow");
@@ -121,7 +127,7 @@ export async function connect(serviceUrl: string, saved?: AgentCredential): Prom
               token = body;
               credential = { origin, assertion: body.identity_assertion, expiresAt: body.assertion_expires };
               session.credential = credential;
-              session.scopes = String(body.scope).split(" ");
+              session.scopes = scopesOf(body.scope);
               return;
             }
             if (body.error === "slow_down") interval += 5000;
@@ -130,6 +136,12 @@ export async function connect(serviceUrl: string, saved?: AgentCredential): Prom
           throw new Error("approval: expired_token");
         },
       };
+    },
+    async signOut() {
+      await request(sameOrigin(origin, server.revocation_endpoint), {
+        method: "POST",
+        body: new URLSearchParams({ token: session.credential.assertion }),
+      });
     },
     async fetch(path, init = {}) {
       const url = sameOrigin(origin, path);
@@ -140,7 +152,12 @@ export async function connect(serviceUrl: string, saved?: AgentCredential): Prom
       };
       const response = await send();
       if (response.status !== 401) return response;
-      token = await exchange();
+      // The key may just have expired. If the account itself is gone, hand back the 401.
+      try {
+        token = await exchange();
+      } catch {
+        return response;
+      }
       return send();
     },
   };

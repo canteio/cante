@@ -69,6 +69,8 @@ Using Express? See [examples/express](examples/express). Anything with web `Requ
 can call `cante.handle(request)` directly. The [setup guide](docs/setup.md) walks a coding agent
 through all of it, including approval, MCP sign-in and Poppy.
 
+Building the agent side? `@canteio/core/client` signs in for you. See [agents.md](docs/agents.md).
+
 ## Packages
 
 | Package | What it is |
