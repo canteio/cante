@@ -152,7 +152,8 @@ cante/
 │   ├── nextjs/
 │   └── supabase/
 ├── examples/
-│   └── nextjs-demo/
+│   ├── nextjs-demo/
+│   └── express/
 ├── tests/
 │   └── e2e/
 ├── docs/
