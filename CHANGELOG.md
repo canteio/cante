@@ -2,7 +2,7 @@
 
 All three packages share one version number.
 
-## Unreleased (planned 0.3.0)
+## 0.3.0 (Dec 30, 2026)
 
 Only `@canteio/core` changes. `@canteio/nextjs` and `@canteio/supabase` get the new version so the
 three stay in step.

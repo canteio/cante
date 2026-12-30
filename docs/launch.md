@@ -9,7 +9,8 @@ Where launch stands. What's left needs the founder's own accounts or money.
 
 Done on Dec 29, 2026: `@canteio/core`, `@canteio/nextjs` and `@canteio/supabase` 0.1.0 are on npm
 with provenance (the `@cante` scope was taken). 0.2.0 followed on Dec 30, with the security fixes,
-Poppy and device sign-in, and one-tap approval. `NPM_TOKEN` is a granular token with read and write
+Poppy and device sign-in, and one-tap approval. 0.3.0 the same day added the check
+command, secret rotation and signOut. `NPM_TOKEN` is a granular token with read and write
 on all packages, saved in the repo's Actions secrets.
 
 1. On GitHub, open **Actions**, then **Publish to npm**, then **Run workflow**. Leave **dry run**
