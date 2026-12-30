@@ -1,7 +1,7 @@
 {
   "name": "@canteio/nextjs",
   "version": "0.3.0",
-  "description": "Next.js App Router helpers for Cante: route handlers and a withAgent wrapper.",
+  "description": "Open-source auth for AI agents, for Next.js: App Router route handlers and a withAgent wrapper.",
   "license": "MIT",
   "repository": {
     "type": "git",

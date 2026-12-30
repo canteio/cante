@@ -1,7 +1,7 @@
 {
   "name": "@canteio/supabase",
   "version": "0.3.0",
-  "description": "Postgres store for Cante. Works with Supabase, Neon and plain Postgres.",
+  "description": "Open-source auth for AI agents: the Postgres store for Cante. Works with Supabase, Neon and plain Postgres.",
   "license": "MIT",
   "repository": {
     "type": "git",

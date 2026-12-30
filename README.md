@@ -1,8 +1,9 @@
 # Cante
 
-Let AI agents sign up for your app and log in with their own limited account. No signup form,
-password or API key to copy. Free, MIT, and it runs inside your app next to the login you already
-have. There's no Cante account or hosted service.
+Open-source auth for AI agents. Let AI agents sign up for your app and log in with their own
+limited account, with no signup form, password or API key to copy. One tap from a person gives an
+agent more. Free, MIT, and it runs inside your app next to the login you already have. There's no
+Cante account or hosted service.
 
 **[Watch it run in your browser](https://cante.io/playground)** · [cante.io](https://cante.io) ·
 [Setup guide](docs/setup.md) · [Protocol and threat model](docs/protocol.md)
