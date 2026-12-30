@@ -33,6 +33,16 @@ Cante speaks three existing standards rather than inventing one:
 All three are **experimental**: checked by hand against each spec and tested with the official MCP
 and Poppy SDKs, not certified. No real AI agent host has been tested end to end yet.
 
+## Try it
+
+Watch an agent sign up in the [playground](https://cante.io/playground), which runs the real core in
+your browser. Or run the demo app and paste its prompt into your own agent:
+
+```sh
+pnpm install
+pnpm demo   # then open http://localhost:3000/login
+```
+
 ## Add it to a Next.js app
 
 ```ts

@@ -20,6 +20,8 @@ html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 body { margin: 0; background: var(--bg); color: var(--ink); }
 a { color: var(--accent); text-decoration: none; }
+/* Links inside a sentence get an underline too, not just a color. */
+p a, .footnote a, .pg-fine a { text-decoration: underline; text-underline-offset: 2px; }
 a:hover { text-decoration: underline; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -53,8 +55,9 @@ h1 { font-size: clamp(44px, 8vw, 84px); line-height: 1.04; letter-spacing: -0.04
 .button { display: inline-block; padding: 12px 22px; border-radius: 980px; font: inherit; font-size: 17px; font-weight: 500;
   color: var(--accent); background: transparent; border: 1px solid var(--accent); cursor: pointer; }
 .button:hover { text-decoration: none; background: color-mix(in srgb, var(--accent) 8%, transparent); }
-.button.primary { color: #fff; background: var(--accent); }
-.button.primary:hover { background: color-mix(in srgb, var(--accent) 88%, #000); }
+/* The dark accent is too light behind white text, so filled buttons keep the light one. */
+.button.primary { color: #fff; background: #0071e3; }
+.button.primary:hover { background: #0062c4; }
 .install { display: inline-flex; align-items: center; gap: 14px; margin-top: 28px; padding: 10px 12px 10px 18px;
   border-radius: 12px; background: var(--alt); }
 .install code { font: 15px var(--mono); }
@@ -87,7 +90,8 @@ main > section.story { width: auto; padding: 0; background: var(--alt); }
 .story-robot { display: flex; gap: 8px; align-items: center; margin-top: 8px; font-size: 15px; }
 .story-code { display: grid; gap: 7px; }
 .story-line { display: flex; justify-content: space-between; padding: 10px 14px; border-radius: 10px; background: var(--alt); font: 14px var(--mono); }
-.story-line b { color: #30a14e; }
+.story-line b { color: #1a7f37; }
+@media (prefers-color-scheme: dark) { .story-line b { color: #3fb950; } }
 .story-done { margin-top: 10px; font-size: 15px; color: var(--muted); }
 .story-count { min-height: 1.5em; font: 600 15px var(--mono); color: var(--muted); }
 
