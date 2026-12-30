@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cante playground: watch an agent sign up, live in your browser</title>
+  <meta name="description" content="Run the real @canteio/core in your browser. An agent signs up for a small notes app, uses it, gets told no when it tries to spend money, and signs out. Nothing leaves your browser.">
+  <link rel="canonical" href="https://cante.io/playground">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Cante">
+  <meta property="og:url" content="https://cante.io/playground">
+  <meta property="og:title" content="Watch an agent sign up, live in your browser">
+  <meta property="og:description" content="The real Cante, running in this tab. No server, nothing saved.">
+  <meta property="og:image" content="https://cante.io/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="/home.css">
+  <link rel="stylesheet" href="/playground.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="wordmark" href="/">Cante</a>
+      <nav aria-label="Main">
+        <a href="/playground" aria-current="page">Playground</a>
+        <a href="https://github.com/canteio/cante/tree/main/docs">Docs</a>
+        <a href="https://github.com/canteio/cante">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="pg">
+    <section class="pg-hero">
+      <p class="eyebrow">Playground</p>
+      <h1>Watch an agent sign up. For real.</h1>
+      <p class="lead">This tab runs the actual <code>@canteio/core</code> in front of a tiny notes app.
+        Press the button and an agent signs up, uses the app, and signs out. No server, nothing saved.</p>
+      <div class="actions">
+        <button type="button" class="button primary" data-run>Run the agent</button>
+      </div>
+    </section>
+
+    <section class="pg-window" aria-label="What the agent sent and what it got back">
+      <div class="pg-bar"><span></span><span></span><span></span><b>Acme Notes</b><em data-total></em></div>
+      <ol class="pg-log" data-log aria-live="polite">
+        <li class="pg-empty">Nothing yet. Press <b>Run the agent</b>.</li>
+      </ol>
+    </section>
+
+    <section class="pg-after" data-after hidden>
+      <h2>That's the whole login.</h2>
+      <p class="lead">Nine requests, no form, no password, no API key pasted anywhere. The agent only got
+        the two scopes the app gives every guest, so it couldn't touch billing.</p>
+      <div class="actions">
+        <a class="button primary" href="/#add">Add it to your app</a>
+        <button type="button" class="button" data-run>Run it again</button>
+      </div>
+    </section>
+
+    <p class="pg-fine">Keys are hidden on screen. Times are measured in your browser on this run, with
+      the app in the same tab, so a real network adds its own delay. Tap a row to see what came back.
+      <a href="https://github.com/canteio/cante/blob/main/scripts/playground/app.mjs">See the code</a>.</p>
+  </main>
+
+  <noscript><p class="pg-fine">The playground needs JavaScript.</p></noscript>
+  <script type="module" src="/playground.js"></script>
+</body>
+</html>
