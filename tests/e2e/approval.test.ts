@@ -63,7 +63,8 @@ test("ask, approve, use, revoke", async () => {
 
   await page.getByRole("button", { name: "Revoke" }).click();
   await page.getByRole("button", { name: "Revoke" }).waitFor({ state: "detached" });
-  await assert.rejects(agent.fetch("/api/me"));
+  // Revoked: the client tries to renew once, can't, and hands back the 401.
+  assert.equal((await agent.fetch("/api/me")).status, 401);
 });
 
 test("device sign-in: the agent shows a code, the person types it, the agent gets in", async () => {
