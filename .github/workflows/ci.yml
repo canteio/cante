@@ -46,3 +46,22 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: npm install -g playwright@1.63.0 && playwright install --with-deps chromium
       - run: pnpm test:e2e
+
+  # Core's own tests under Bun and Deno, and a sign-up inside workerd (the Workers runtime).
+  runtimes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: npm install -g bun@1.4.5 deno@2.9.10
+      - run: bun test packages/core/test/
+      - run: deno test -A --no-check packages/core/test/
+      - run: cd tests/workers && npm install --no-package-lock && node run.mjs

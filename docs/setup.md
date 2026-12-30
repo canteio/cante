@@ -11,8 +11,9 @@ person that, and don't call the result certified or conformant.
 
 - **Next.js App Router:** use `@canteio/core` and `@canteio/nextjs` as below.
 - **Anything with web `Request`/`Response` on Node 22+ (Hono, Remix, SvelteKit):** use
-  `@canteio/core` only and send the Cante paths in step 4 to `cante.handle(request)`. Cante is only
-  tested on Node. Bun, Deno and edge runtimes are untested, so say so before relying on one.
+  `@canteio/core` only and send the Cante paths in step 4 to `cante.handle(request)`. See
+  "Runtimes" in `docs/protocol.md` for what's tested where. Vercel Edge and Deno Deploy are
+  untested, so say so before relying on one.
 - **Express:** use `@canteio/core` and copy the small adapter in `examples/express/web.js`. Ask
   the person before adding it. Don't put `express.json()` in front of the Cante routes.
 

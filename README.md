@@ -66,7 +66,8 @@ export const GET = withAgent(cante, "notes:read", async (request, agent) =>
 ```
 
 Using Express? See [examples/express](examples/express). Anything with web `Request`/`Response`
-can call `cante.handle(request)` directly. The [setup guide](docs/setup.md) walks a coding agent
+can call `cante.handle(request)` directly. Tests run on Node, Bun, Deno and Cloudflare Workers,
+with limits listed under [Runtimes](docs/protocol.md#runtimes). The [setup guide](docs/setup.md) walks a coding agent
 through all of it, including approval, MCP sign-in and Poppy.
 
 Building the agent side? `@canteio/core/client` signs in for you. See [agents.md](docs/agents.md).

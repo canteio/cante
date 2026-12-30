@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "Runs core in workerd. Kept out of the workspace so pnpm install doesn't download workerd.",
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "miniflare": "4.20260730.0"
+  }
+}

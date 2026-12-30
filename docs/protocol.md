@@ -202,6 +202,24 @@ Call it before you use `sub` or `sid` to tell users apart.
 - `postgresStore` assumes a server-side connection that owns the tables or is `service_role`.
 - Demo previews use local memory or an optional app-owned Postgres table; the hosted demo requires shared storage for the demonstration. Guest fixture previews expire after 24 hours.
 
+## Runtimes
+
+Checked in CI on every push. Anything not listed here is untested.
+
+| Runtime | Version | What runs |
+| --- | --- | --- |
+| Node | 22 | Every test |
+| Bun | 1.4.5 | Core's unit tests |
+| Deno | 2.9.10 | Core's unit tests |
+| Cloudflare Workers | workerd in Miniflare 4.20260730.0, `nodejs_compat` on | Sign-up, token, a protected call |
+
+On Workers, core needs the `nodejs_compat` flag, and the built-in fetcher refuses every URL,
+because Workers can't tell it which address a host name resolved to. So anything that fetches a
+client metadata document or a `jwks_uri` fails there, Poppy's signed delegations included. The
+anonymous sign-up the test runs fetches nothing. Your own `fetchJson` would turn the rest on, but it
+must refuse redirects, non-https URLs and private addresses itself. `memoryStore` lives in one
+isolate, so use a shared store there. `supabaseStore` has not been tried on Workers.
+
 ## Verification so far
 
 - Unit tests, and end-to-end tests against the Next.js demo with the bundled client, the official MCP
@@ -211,4 +229,5 @@ Call it before you use `sub` or `sid` to tell users apart.
   revoke and restart, on local Postgres 16. Not yet
   run against a Supabase project.
 - The approval and device pages in Chromium.
+- The agent client against an in-memory app, the Express example, and the playground's nine steps.
 - Not done: a real AI agent runtime, security review, PeakMV integration.
