@@ -15,4 +15,7 @@ Setup steps: https://github.com/canteio/cante/blob/main/docs/setup.md
 Building an agent? `import { connect } from "@canteio/core/client"`. See
 https://github.com/canteio/cante/blob/main/docs/agents.md
 
+Check a running app (from 0.3.0): `npx @canteio/core check http://localhost:3000 /api/notes`. It
+signs up as a new agent, calls the route, signs out, and prints what passed, never the tokens.
+
 MIT

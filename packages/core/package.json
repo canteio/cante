@@ -16,6 +16,9 @@
     "agent-auth"
   ],
   "type": "module",
+  "bin": {
+    "cante": "./dist/cli.js"
+  },
   "engines": {
     "node": ">=22"
   },

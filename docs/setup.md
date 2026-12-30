@@ -148,17 +148,15 @@ if (poppy && !poppy.ok) return poppy.response;
 
 ## 10. Check it works
 
-Run the app, then from the Cante repo:
+Run the app, then point the check at it and at one protected route (needs `@canteio/core` 0.3.0 or
+later):
 
 ```sh
-curl -s http://localhost:3000/auth.md
-curl -s -X POST http://localhost:3000/agent/identity -H 'content-type: application/json' -d '{"type":"anonymous"}'
+npx @canteio/core check http://localhost:3000 /api/notes
 ```
 
-The first prints instructions that name their origin. The second returns an `identity_assertion`.
-Exchange it at `/oauth2/token` as `auth.md` describes, call the protected route with
-`Authorization: Bearer <access_token>`, and check that calling it without a token returns 401.
-Don't print tokens or assertions in logs or to the person.
+It signs up as a new agent, calls the route with and without a token, signs out, and checks the
+route then refuses the old token. It prints no tokens. Fix every `FAIL` line before going on.
 
 Then tell the person what you added, which scopes an agent gets, and what's left before deploy
 (secret, store, `APP_ORIGIN`).
