@@ -68,6 +68,7 @@ Paths:
 - `/.well-known/poppy.json` only if you pass `apis`
 - `/agent/identity/claim` only if you set up approval (step 7)
 - `/oauth2/authorize` and `/oauth2/register` only if you set up MCP sign-in (step 8)
+- `/oauth2/device_authorization` only if you set up device sign-in (step 8)
 
 ## 5. Protect the features agents may use
 
@@ -99,10 +100,12 @@ ask the person which database to use:
 ## 7. Optional: let a person approve an agent
 
 Only add this if the app has a real login. Set `claim` in step 3, add the `/agent/identity/claim`
-route, and build a page at `claim.verificationPath` that only signed-in users can reach. It asks
-for the 6-digit code and calls `cante.lookupClaim(code, userId)` then
-`cante.decideClaim(code, userId, approve)` from a CSRF-protected form. Never put the code in a
-link. See `examples/nextjs-demo/app/claim` for a working page.
+route, and build a page at `claim.verificationPath` that only signed-in users can reach. The
+agent's link opens it with `?code=`, so it's one tap: show the code big, ask the person to check
+it matches their agent, and show the scopes from `cante.lookupClaim(code, userId)`. Only the
+Approve or Decline button, a CSRF-protected form post, calls `cante.decideClaim(code, userId, approve)`.
+Opening the page must never approve. Without `?code=`, let them type it. See
+`examples/nextjs-demo/app/claim` for a working page.
 
 ## 8. Optional: let MCP clients sign in for a person
 
@@ -121,6 +124,11 @@ Send `X-Frame-Options: DENY` (or `Content-Security-Policy: frame-ancestors 'none
 the approval page, so no other site can frame them and trick a click (the demo's `next.config.ts`
 does). See `examples/nextjs-demo/app/consent`. Older clients without a metadata document use
 `/oauth2/register`; set `dynamicRegistration: false` to turn that off.
+
+For agents with no browser, also set `devicePath: "/device"` in `oauth` and add the
+`/oauth2/device_authorization` route. Build that page the same way as the approval page, with
+`cante.lookupDevice(code, userId)` and `cante.decideDevice(code, userId, approve)`. See
+`examples/nextjs-demo/app/device`. To cut off one client for good, call `cante.revokeClient(clientId)`.
 
 ## 9. Optional: Poppy
 
