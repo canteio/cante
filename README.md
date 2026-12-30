@@ -118,8 +118,7 @@ pnpm test:e2e      # the Next.js demo, driven by a fresh client and a real brows
 pnpm demo          # the demo at http://localhost:3000
 ```
 
-Tests run on every push. To host the demo, see [deploy.md](docs/deploy.md). The original plan
-behind Cante is in [vision.md](docs/vision.md).
+Tests run on every push. To host the demo, see [deploy.md](docs/deploy.md).
 
 ## License
 
