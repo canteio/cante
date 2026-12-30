@@ -93,6 +93,8 @@ Building the agent side? `@canteio/core/client` signs in for you. See [agents.md
 You don't need a database to try Cante. In production, accounts and rate limits need a store
 shared by every server: Postgres through `@canteio/supabase`, or your own `Store`.
 
+What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
+
 ## What it defends
 
 - Every agent route checks the key, scope, ownership and a per-account rate limit on the server.
