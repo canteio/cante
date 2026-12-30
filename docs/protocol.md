@@ -180,6 +180,7 @@ Call it before you use `sub` or `sid` to tell users apart.
 | A stolen refresh token | Single use; reuse ends the whole sign-in |
 | One bad client | `revokeClient` blocks it and closes its accounts |
 | Approvals nobody redeems | Pending for 2 minutes, never listed or usable |
+| A leaked or aging signing secret | Rotate: new `secret`, old one in `previousSecrets` until its tokens expire |
 | Database failure | The Supabase store throws, so requests fail closed |
 
 ## What is not defended
@@ -188,7 +189,7 @@ Call it before you use `sub` or `sid` to tell users apart.
 - A stolen assertion or token works until it expires or is revoked.
 - An attacker can use up the global registration or budget quota and lock out others for that window.
 - Requests without a valid token are not rate limited; do that at your proxy.
-- Changing `secret` invalidates every assertion. There is no key rotation.
+- Changing `secret` without listing the old one in `previousSecrets` signs every agent out.
 - `cleanup()` runs only when the application calls it.
 - Someone can send a victim the link for an agent they did not start. The page shows the code and
   asks the person to check it matches their own agent; it cannot prevent a careless tap. Typing the

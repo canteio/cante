@@ -43,7 +43,8 @@ export const cante = createCante({
 });
 ```
 
-Put `CANTE_SECRET` in their environment, never in code or git. Changing it signs every agent out.
+Put `CANTE_SECRET` in their environment, never in code or git. To change it without signing every
+agent out, pass the old one as `previousSecrets: [oldSecret]` for a day, then remove it.
 
 ## 4. Add the Cante routes
 

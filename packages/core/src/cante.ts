@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomInt, randomUUID } from "node:crypto";
-import { SignJWT, jwtVerify } from "jose";
+import { SignJWT, jwtVerify, type JWTVerifyOptions } from "jose";
 import {
   PoppyError,
   cachedFetch,
@@ -38,6 +38,11 @@ export interface CanteConfig {
   origin: string;
   /** At least 32 bytes of random secret used to sign identity assertions. */
   secret: string;
+  /**
+   * Old secrets still accepted when checking, never used to sign. To rotate, set a new `secret`
+   * and move the old one here until everything it signed has expired (24 hours by default).
+   */
+  previousSecrets?: string[];
   store: Store;
   serviceName: string;
   /** Every scope a new anonymous agent receives, with a description agents can read. */
@@ -168,10 +173,23 @@ function parseOrigin(value: string): string {
 
 export function createCante(config: CanteConfig) {
   const origin = parseOrigin(config.origin);
-  if (Buffer.byteLength(config.secret) < 32) {
+  if ([config.secret, ...(config.previousSecrets ?? [])].some((s) => Buffer.byteLength(s) < 32)) {
     throw new Error("cante: secret must be at least 32 bytes");
   }
   const key = new TextEncoder().encode(config.secret);
+  const keys = [config.secret, ...(config.previousSecrets ?? [])].map((s) => new TextEncoder().encode(s));
+  /** Check with the current secret, then each previous one. Only a bad signature moves on. */
+  async function verifyJwt(token: string, options: JWTVerifyOptions) {
+    for (const [i, candidate] of keys.entries()) {
+      try {
+        return await jwtVerify(token, candidate, options);
+      } catch (error) {
+        const badSignature = (error as { code?: string }).code === "ERR_JWS_SIGNATURE_VERIFICATION_FAILED";
+        if (!badSignature || i === keys.length - 1) throw error;
+      }
+    }
+    throw new Error("unreachable");
+  }
   const { store } = config;
   const now = config.now ?? Date.now;
   const scopeNames = Object.keys(config.scopes);
@@ -443,7 +461,7 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
 
   async function verifyAssertion(assertion: string): Promise<{ id: string; claimed: boolean } | null> {
     try {
-      const { payload } = await jwtVerify(assertion, key, {
+      const { payload } = await verifyJwt(assertion, {
         algorithms: ["HS256"],
         typ: ASSERTION_TYP,
         issuer: origin,
@@ -781,7 +799,7 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
     if (await store.isClientRevoked(hash(clientId))) throw new Error("this client was revoked");
     if (!clientId.startsWith(DCR_PREFIX)) return resolveClientMetadata(clientId, fetchJson);
     if (!dynamicRegistration) throw new Error("registration is off on this server");
-    const { payload } = await jwtVerify(clientId.slice(DCR_PREFIX.length), key, {
+    const { payload } = await verifyJwt(clientId.slice(DCR_PREFIX.length), {
       algorithms: ["HS256"],
       typ: CLIENT_TYP,
       issuer: origin,
@@ -899,7 +917,7 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
   async function readTicket(ticket: string): Promise<Ticket | null> {
     if (!oauth) return null;
     try {
-      const { payload } = await jwtVerify(ticket, key, {
+      const { payload } = await verifyJwt(ticket, {
         algorithms: ["HS256"],
         typ: REQUEST_TYP,
         issuer: origin,
@@ -993,7 +1011,7 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
   async function codeGrant(params: URLSearchParams): Promise<Response> {
     let code: { sub: string; jti: string } & Omit<Ticket, "jti" | "client_name" | "state">;
     try {
-      const { payload } = await jwtVerify(params.get("code") ?? "", key, {
+      const { payload } = await verifyJwt(params.get("code") ?? "", {
         algorithms: ["HS256"],
         typ: CODE_TYP,
         issuer: origin,
