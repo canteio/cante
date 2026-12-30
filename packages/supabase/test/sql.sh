@@ -25,8 +25,10 @@ DATABASE_URL="postgres://app@/postgres?host=$dir/s2" node "$here/postgres-flow.m
 "${as[@]}" "$bin/pg_ctl" -D "$dir/plain" -m immediate stop >/dev/null
 
 limits='[{"key":"a","max":5,"windowSeconds":3600},{"key":"g","max":100,"windowSeconds":3600}]'
-for _ in $(seq 40); do q -c "set role service_role; select public.cante_consume('$limits', 1000000)" > "$dir/r.$RANDOM$RANDOM" & done
+# One file per call, named by its number: $RANDOM can repeat in the background jobs.
+for i in $(seq 40); do q -c "set role service_role; select public.cante_consume('$limits', 1000000)" > "$dir/r.$i" 2>&1 & done
 wait
+if grep -hv '^[tf]$' "$dir"/r.*; then echo "FAIL: some concurrent calls errored (above)"; exit 1; fi
 allowed=$(cat "$dir"/r.* | grep -c '^t$')
 [ "$allowed" = 5 ] || { echo "FAIL: $allowed of 40 concurrent calls allowed, expected 5"; exit 1; }
 used=$(q -c "select used from public.cante_counters where key = 'g'")
