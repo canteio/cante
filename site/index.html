@@ -116,51 +116,6 @@
       </div>
     </section>
 
-    <section class="replay-section reveal" aria-labelledby="replay-title">
-      <h2 id="replay-title">Watch an agent sign up.</h2>
-      <p class="sub">A real run against the Cante demo, slowed down so you can read it. Four requests, start to finish.</p>
-      <div class="terminal" data-replay>
-        <div class="terminal-bar" aria-hidden="true"><span></span><span></span><span></span><b>agent</b></div>
-        <ol class="terminal-body">
-          <li data-step>
-            <p class="req"><span class="verb">GET</span> /auth.md <span class="ok">200</span><span class="ms">3.2 ms</span></p>
-            <p class="res"># auth.md: How an AI agent gets its own restricted account…</p>
-          </li>
-          <li data-step>
-            <p class="req"><span class="verb">POST</span> /agent/identity <span class="ok">200</span><span class="ms">3.9 ms</span></p>
-            <p class="res">{ "registration_id": "agent_583eae…", "identity_assertion": "eyJhbGciOiJI…" }</p>
-          </li>
-          <li data-step>
-            <p class="req"><span class="verb">POST</span> /oauth2/token <span class="ok">200</span><span class="ms">4.3 ms</span></p>
-            <p class="res">{ "access_token": "cante_at_PIY…", "expires_in": 900, "scope": "product:read sandbox:preview" }</p>
-          </li>
-          <li data-step>
-            <p class="req"><span class="verb">GET</span> /api/product <span class="ok">200</span><span class="ms">3.1 ms</span></p>
-            <p class="res">{ "name": "Cante demo", "pricing": [{ "plan": "agent sandbox", "usd": 0 }] }</p>
-          </li>
-        </ol>
-        <p class="terminal-done" data-done>Signed up and working in <b>14 ms</b>. No form, no password, no inbox.</p>
-      </div>
-      <button type="button" class="replay-button" data-replay-again hidden>Play again</button>
-      <p class="footnote">Median of 20 runs on Dec 30, 2026, with the demo app and the agent on one machine
-        (Node 22), so there's no network time in it. Tokens are shortened.
-        <a href="https://github.com/canteio/cante/blob/main/scripts/measure-signup.mjs">Run it yourself.</a></p>
-    </section>
-
-    <section class="numbers reveal" aria-labelledby="numbers-title">
-      <h2 id="numbers-title" class="sr-only">Cante in numbers</h2>
-      <dl class="stat-grid">
-        <div><dt>Median sign-up</dt><dd>14<small> ms</small></dd></div>
-        <div><dt>Forms, passwords or emails</dt><dd>0</dd></div>
-        <div><dt>Requests to get an account</dt><dd>3</dd></div>
-        <div><dt>Runtime dependency</dt><dd>1</dd></div>
-        <div><dt>Core, gzipped</dt><dd>17<small> kB</small></dd></div>
-        <div><dt>Cante servers to trust</dt><dd>0</dd></div>
-      </dl>
-      <p class="footnote">The one dependency is <a href="https://github.com/panva/jose">jose</a>, for signing tokens.
-        The size is all the JavaScript in @canteio/core 0.1.0.</p>
-    </section>
-
     <section class="story" aria-label="People sign in with forms. Agents sign in with Cante.">
       <div class="story-track" data-story>
         <div class="story-stage">
@@ -193,6 +148,23 @@
           <p class="story-count" aria-hidden="true" data-count></p>
         </div>
       </div>
+    </section>
+
+    <section class="numbers reveal" aria-labelledby="numbers-title">
+      <h2 id="numbers-title" class="sr-only">Cante in numbers</h2>
+      <dl class="stat-grid">
+        <div><dt>Median sign-up</dt><dd>14<small> ms</small></dd></div>
+        <div><dt>Forms, passwords or emails</dt><dd>0</dd></div>
+        <div><dt>Requests to get an account</dt><dd>3</dd></div>
+        <div><dt>Runtime dependency</dt><dd>1</dd></div>
+        <div><dt>Core, gzipped</dt><dd>17<small> kB</small></dd></div>
+        <div><dt>Cante servers to trust</dt><dd>0</dd></div>
+      </dl>
+      <p class="footnote">Sign-up time is the median of 20 runs on Dec 30, 2026, with the demo app and the agent
+        on one machine (Node 22), so there's no network time in it.
+        <a href="https://github.com/canteio/cante/blob/main/scripts/measure-signup.mjs">Run it yourself.</a>
+        The one dependency is <a href="https://github.com/panva/jose">jose</a>, for signing tokens.
+        The size is all the JavaScript in @canteio/core 0.1.0.</p>
     </section>
 
     <section class="ways reveal" aria-labelledby="ways-title">

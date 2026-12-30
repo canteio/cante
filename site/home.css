@@ -60,27 +60,6 @@ h1 { font-size: clamp(44px, 8vw, 84px); line-height: 1.04; letter-spacing: -0.04
 .install code { font: 15px var(--mono); }
 .copy { padding: 6px 12px; border: 0; border-radius: 8px; background: var(--bg); color: var(--ink); font: 500 13px inherit; cursor: pointer; }
 
-/* Replay */
-.replay-section { padding-top: 40px; }
-.terminal { max-width: 760px; margin: 44px auto 0; text-align: left; color: #f5f5f7; background: #1d1d1f;
-  border-radius: 18px; box-shadow: 0 30px 80px -30px rgb(0 0 0 / 0.45); overflow: hidden; }
-@media (prefers-color-scheme: dark) { .terminal { background: #161617; box-shadow: 0 0 0 1px #2c2c2e; } }
-.terminal-bar { display: flex; align-items: center; gap: 7px; padding: 14px 16px; border-bottom: 1px solid #2c2c2e; }
-.terminal-bar span { width: 11px; height: 11px; border-radius: 50%; background: #3a3a3c; }
-.terminal-bar b { margin-left: 8px; font: 500 12px var(--mono); color: #86868b; }
-.terminal-body { margin: 0; padding: 18px 22px 6px; list-style: none; font: 14px/1.6 var(--mono); }
-.terminal-body li { margin-bottom: 14px; transition: opacity 0.35s ease, transform 0.35s ease; }
-.req { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
-.verb { color: #2997ff; font-weight: 600; }
-.ok { color: #30d158; }
-.ms { margin-left: auto; color: #86868b; }
-.res { color: #a1a1a6; overflow-wrap: anywhere; }
-.terminal-done { padding: 14px 22px 20px; border-top: 1px solid #2c2c2e; font-size: 15px; color: #d2d2d7; transition: opacity 0.4s ease; }
-.terminal-done b { color: #30d158; }
-.terminal.is-playing li:not(.is-shown) { opacity: 0; transform: translateY(6px); }
-.terminal.is-playing .terminal-done:not(.is-shown) { opacity: 0; }
-.replay-button { margin-top: 20px; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: 15px; cursor: pointer; }
-.replay-button:hover { text-decoration: underline; }
 
 /* Numbers */
 .numbers { padding-top: 32px; }
@@ -162,7 +141,6 @@ details p { padding: 0 0 22px; color: var(--muted); max-width: 640px; }
   main > section { padding: 72px 0; }
   .hero { padding: 72px 0 64px; }
   .nav nav { gap: 16px; }
-  .terminal-body { padding: 16px; font-size: 12.5px; }
   .install code { font-size: 13px; }
 }
 
