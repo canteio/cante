@@ -36,7 +36,7 @@ The agent-side test harness can use the service's HTTPS URL alone. Follow the ad
 `auth.md` and OAuth discovery, store credentials securely, and verify actual capability success in
 an independent runtime. The protocol is experimental and not certified conformant.
 
-## Release checklist (not published)
+## Before each release
 
 - MIT license selected for the core; preserve the notices in distributed packages.
 - Complete unit, end-to-end, database and security/conformance checks.
