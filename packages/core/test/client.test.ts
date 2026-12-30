@@ -65,3 +65,18 @@ test("session.fetch only goes to the service's own origin", async () => {
   const session = await connect(origin);
   await assert.rejects(session.fetch("https://evil.example.net/steal"), /endpoint leaves/);
 });
+
+test("token responses tell caches not to keep them (RFC 6749 5.1)", async () => {
+  const seen: Response[] = [];
+  serve();
+  const app = globalThis.fetch;
+  globalThis.fetch = async (input, init) => {
+    const response = await app(input, init);
+    if (new URL(new Request(input, init).url).pathname === "/oauth2/token") seen.push(response.clone());
+    return response;
+  };
+  await connect(origin);
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0]!.headers.get("cache-control"), "no-store");
+  assert.equal(seen[0]!.headers.get("pragma"), "no-cache");
+});

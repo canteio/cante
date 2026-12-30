@@ -131,7 +131,8 @@ export type Cante = ReturnType<typeof createCante>;
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
 
 function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
-  return Response.json(body, { status, headers: { "cache-control": "no-store", ...headers } });
+  // RFC 6749 5.1 asks for both on token responses. Nothing Cante returns should be cached.
+  return Response.json(body, { status, headers: { "cache-control": "no-store", pragma: "no-cache", ...headers } });
 }
 
 const oauthError = (error: string, description: string, status = 400) =>
