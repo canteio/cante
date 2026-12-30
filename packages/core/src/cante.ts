@@ -177,18 +177,19 @@ export function createCante(config: CanteConfig) {
     throw new Error("cante: secret must be at least 32 bytes");
   }
   const key = new TextEncoder().encode(config.secret);
-  const keys = [config.secret, ...(config.previousSecrets ?? [])].map((s) => new TextEncoder().encode(s));
-  /** Check with the current secret, then each previous one. Only a bad signature moves on. */
+  const oldKeys = (config.previousSecrets ?? []).map((s) => new TextEncoder().encode(s));
   async function verifyJwt(token: string, options: JWTVerifyOptions) {
-    for (const [i, candidate] of keys.entries()) {
-      try {
-        return await jwtVerify(token, candidate, options);
-      } catch (error) {
-        const badSignature = (error as { code?: string }).code === "ERR_JWS_SIGNATURE_VERIFICATION_FAILED";
-        if (!badSignature || i === keys.length - 1) throw error;
+    try {
+      return await jwtVerify(token, key, options);
+    } catch (error) {
+      // Only a bad signature is worth trying again with an old secret.
+      if ((error as { code?: string }).code !== "ERR_JWS_SIGNATURE_VERIFICATION_FAILED") throw error;
+      for (const old of oldKeys) {
+        const result = await jwtVerify(token, old, options).catch(() => null);
+        if (result) return result;
       }
+      throw error;
     }
-    throw new Error("unreachable");
   }
   const { store } = config;
   const now = config.now ?? Date.now;
