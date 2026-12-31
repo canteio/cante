@@ -198,8 +198,17 @@
         <a href="https://github.com/canteio/cante/blob/main/docs/protocol.md">What works and what doesn't.</a></p>
     </section>
 
-    <section class="code-section reveal" aria-labelledby="code-title">
-      <h2 id="code-title">Wrap a route. That's it.</h2>
+    <section id="add" class="add reveal" aria-labelledby="add-title">
+      <h2 id="add-title">Let your coding agent add it.</h2>
+      <p class="sub">Paste this into Claude Code, Cursor or any coding agent. It follows the setup guide and asks
+        before changing anything.</p>
+      <div class="prompt">
+        <code data-install-prompt></code>
+        <button type="button" class="button primary" data-copy>Copy prompt</button>
+        <span class="sr-only" data-copy-status role="status"></span>
+      </div>
+
+      <h3 class="by-hand">Or do it yourself: wrap a route.</h3>
       <p class="sub">Set Cante up once, then say which routes agents may call and with which scope.</p>
       <pre class="code"><code><span class="k">import</span> { createCante, memoryStore } <span class="k">from</span> <span class="s">"@canteio/core"</span>;
 <span class="k">import</span> { withAgent } <span class="k">from</span> <span class="s">"@canteio/nextjs"</span>;
@@ -216,18 +225,7 @@
 <span class="k">export const</span> GET = withAgent(cante, <span class="s">"notes:read"</span>, (request, agent) =&gt;
   Response.json({ notes: [], agent: agent.accountId })
 );</code></pre>
-    </section>
-
-    <section id="add" class="add reveal" aria-labelledby="add-title">
-      <h2 id="add-title">Let your coding agent add it.</h2>
-      <p class="sub">Paste this into Claude Code, Cursor or any coding agent. It follows the setup guide and asks
-        before changing anything.</p>
-      <div class="prompt">
-        <code data-install-prompt></code>
-        <button type="button" class="button primary" data-copy>Copy prompt</button>
-        <span class="sr-only" data-copy-status role="status"></span>
-      </div>
-      <p class="footnote">Rather do it by hand? Read <a href="https://github.com/canteio/cante/blob/main/docs/setup.md">the setup guide</a>.</p>
+      <p class="footnote">The whole thing, step by step, is in <a href="https://github.com/canteio/cante/blob/main/docs/setup.md">the setup guide</a>.</p>
     </section>
 
     <section class="faq reveal" aria-labelledby="faq-title">
