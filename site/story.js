@@ -16,6 +16,7 @@ if (track && !calm.matches) {
   const lines = [...track.querySelectorAll("[data-line]")];
   const count = $("count");
   const caption = $("caption");
+  const signed = $("signed");
 
   const emailText = email.textContent;
   const codeText = code.textContent;
@@ -45,10 +46,14 @@ if (track && !calm.matches) {
     human.style.transform = `scale(${1 - swap * 0.06})`;
     agent.style.opacity = swap;
     agent.style.transform = `translateY(${(1 - swap) * 16}px)`;
-    caption.textContent = swap < 0.5 ? "This is how people sign in." : "This is how agents sign in with Cante.";
 
-    const a = between(p, 0.62, 0.92);
+    const a = between(p, 0.62, 0.84);
     lines.forEach((line, i) => line.classList.toggle("is-shown", a > i / lines.length));
+    const done = a >= 1;
+    signed.classList.toggle("is-shown", done);
+
+    if (swap < 0.5) caption.textContent = "This is how people sign in.";
+    else caption.textContent = done ? "That's it. The agent is in." : "This is how agents sign in with Cante.";
 
     // Count what a person has to do: pick email, type it, type a password, fix it, tick the box,
     // open the inbox, type the code. The agent needs none of it.

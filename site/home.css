@@ -92,7 +92,16 @@ main > section.story { width: auto; padding: 0; background: var(--alt); }
 .story-line { display: flex; justify-content: space-between; padding: 10px 14px; border-radius: 10px; background: var(--alt); font: 14px var(--mono); }
 .story-line b { color: #1a7f37; }
 @media (prefers-color-scheme: dark) { .story-line b { color: #3fb950; } }
-.story-done { margin-top: 10px; font-size: 15px; color: var(--muted); }
+.story-signed { display: flex; gap: 12px; align-items: center; margin-top: 12px; font-size: 18px; }
+.story-check { flex: none; width: 34px; height: 34px; }
+.story-check circle { fill: #1a7f37; }
+.story-check path { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 16; }
+@media (prefers-color-scheme: dark) { .story-check circle { fill: #238636; } }
+.story-track.is-live .story-signed { transition: opacity 0.3s, transform 0.3s; }
+.story-track.is-live .story-check path { transition: stroke-dashoffset 0.45s 0.15s ease-out; }
+.story-track.is-live .story-signed:not(.is-shown) { opacity: 0; transform: scale(0.92); }
+.story-track.is-live .story-signed:not(.is-shown) .story-check path { stroke-dashoffset: 16; }
+.story-done { font-size: 15px; color: var(--muted); }
 .story-count { min-height: 1.5em; font: 600 15px var(--mono); color: var(--muted); }
 
 .story-track.is-live { height: 280vh; }
@@ -120,7 +129,8 @@ main > section.story { width: auto; padding: 0; background: var(--alt); }
 
 /* Prompt */
 .prompt { display: grid; justify-items: center; gap: 18px; max-width: 760px; margin: 40px auto 0; }
-.prompt code { display: block; padding: 22px 24px; text-align: left; font: 14px/1.6 var(--mono); border-radius: 18px; background: var(--alt); }
+.prompt code { display: block; width: 100%; min-width: 0; padding: 22px 24px; text-align: left; font: 14px/1.6 var(--mono);
+  overflow-wrap: anywhere; border-radius: 18px; background: var(--alt); }
 
 /* FAQ */
 .faq { max-width: 760px; text-align: left; }
@@ -146,7 +156,10 @@ details p { padding: 0 0 22px; color: var(--muted); max-width: 640px; }
   .hero { padding: 72px 0 64px; }
   .nav nav { gap: 16px; }
   .install code { font-size: 13px; }
+  .prompt code { padding: 18px; font-size: 13px; }
+  .prompt .button { width: 100%; }
 }
+@media (max-width: 380px) { .nav-inner { gap: 12px; } .nav nav { gap: 12px; font-size: 14px; } }
 
 /* The 23-second ad, right under the hero. Plays muted; one tap restarts it with sound. */
 .film { padding-top: 0; }
