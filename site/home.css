@@ -94,6 +94,8 @@ main > section.story { width: auto; padding: 0; background: var(--alt); }
 @media (prefers-color-scheme: dark) { .story-line b { color: #3fb950; } }
 .story-signed { display: flex; gap: 12px; align-items: center; margin-top: 12px; font-size: 18px; }
 .story-check { flex: none; width: 34px; height: 34px; }
+.story-signed p { display: grid; line-height: 1.25; }
+.story-signed span { font-size: 14px; color: var(--muted); }
 .story-check circle { fill: #1a7f37; }
 .story-check path { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 16; }
 @media (prefers-color-scheme: dark) { .story-check circle { fill: #238636; } }
