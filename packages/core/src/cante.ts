@@ -143,6 +143,10 @@ function json(body: unknown, status = 200, headers: Record<string, string> = {})
 const oauthError = (error: string, description: string, status = 400) =>
   json({ error, error_description: description }, status);
 
+/** A spent quota. Retry-After is the longest window that could be holding it, so waiting that long always works. */
+const rateLimited = (description: string, seconds: number) =>
+  json({ error: "rate_limited", error_description: description }, 429, { "retry-after": String(seconds) });
+
 /** Read at most MAX_BODY_BYTES; returns null when the body is larger. */
 async function readBody(request: Request): Promise<string | null> {
   if (!request.body) return "";
@@ -377,7 +381,7 @@ token. Revoking the identity_assertion closes the account.
 
 ## Errors
 
-\`429\` means a quota is spent: wait, do not register a new account to get around it.
+\`429\` means a quota is spent: wait the \`Retry-After\` seconds, do not register a new account to get around it.
 ${config.docs ? `\n${config.docs}\n` : ""}`;
 
   async function register(request: Request): Promise<Response> {
@@ -406,7 +410,7 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
       });
     }
     if (!(await store.consume(quota, time))) {
-      return oauthError("rate_limited", "registration quota reached", 429);
+      return rateLimited("registration quota reached", 3600);
     }
 
     const claimToken = claim ? `cante_ct_${randomBytes(32).toString("base64url")}` : null;
@@ -499,6 +503,7 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
     let subject: string | null = null;
     let allowed: string[] | null = null;
     let claimed: boolean | null = null;
+    let quotaSpent = false;
     if (grant === JWT_BEARER_GRANT) {
       const assertion = await verifyAssertion(params.get("assertion") ?? "");
       subject = assertion?.id ?? null;
@@ -519,6 +524,18 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
           const client = await authenticateClient(params, clientId);
           if (!client.ok) return client.response;
         }
+        // Check everything that can still fail before the refresh token is spent, so a bad scope
+        // or a spent quota leaves it usable instead of signing the agent out on its retry.
+        const holder = await activeAccount(record.accountId);
+        if (!holder) return oauthError("invalid_grant", "grant is invalid, expired or revoked");
+        const asked = params.get("scope")?.split(" ").filter(Boolean);
+        if (asked?.some((s) => !record.scopes.includes(s))) {
+          return oauthError("invalid_scope", "scope is not available to this account");
+        }
+        if (!(await store.consume([tokenQuota(holder)], now()))) {
+          return rateLimited("token quota reached", 3600);
+        }
+        quotaSpent = true;
         // The store's atomic counter makes each refresh token single use, even under a race.
         const once = { key: `refresh:${record.hash}`, max: 1, windowSeconds: accountTtl };
         if (!(await store.consume([once], now()))) {
@@ -549,8 +566,8 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
     }
     const scopes = requested?.length ? requested : allowed;
 
-    if (!(await store.consume([tokenQuota(account)], now()))) {
-      return oauthError("rate_limited", "token quota reached", 429);
+    if (!quotaSpent && !(await store.consume([tokenQuota(account)], now()))) {
+      return rateLimited("token quota reached", 3600);
     }
     return json(await issue(account, scopes));
   }
@@ -608,7 +625,7 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
     const time = now();
     const quota = { key: `claim:${account.id}`, max: 5, windowSeconds: 3600 };
     if (!(await store.consume([quota], time))) {
-      return oauthError("rate_limited", "too many codes requested", 429);
+      return rateLimited("too many codes requested", 3600);
     }
 
     let code = "";
@@ -850,7 +867,7 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
     const caller = config.clientKey?.(request);
     if (caller) quota.push({ key: `authorize:client:${hash(caller)}`, max: 30, windowSeconds: 3600 });
     if (!(await store.consume(quota, now()))) {
-      return oauthError("rate_limited", "too many authorization requests", 429);
+      return rateLimited("too many authorization requests", 3600);
     }
 
     // Until the redirect URI is known to be the client's, errors stay on this server.
@@ -1044,7 +1061,7 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
     const account = await activate(code.sub, code.client_id);
     if (!account) return oauthError("invalid_grant", "grant is invalid, expired or revoked");
     if (!(await store.consume([tokenQuota(account)], now()))) {
-      return oauthError("rate_limited", "token quota reached", 429);
+      return rateLimited("token quota reached", 3600);
     }
     return json(await issue(account, code.scope.split(" ")));
   }
@@ -1079,7 +1096,7 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
       quota.push({ key: `device:client:${hash(caller)}`, max: limits.registrationsPerClientPerHour, windowSeconds: 3600 });
     }
     if (!(await store.consume(quota, now()))) {
-      return oauthError("rate_limited", "too many device requests", 429);
+      return rateLimited("too many device requests", 3600);
     }
     const clientId = params.get("client_id");
     if (!clientId) return oauthError("invalid_client", "client_id is required", 401);
@@ -1200,7 +1217,7 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
     if (!account) return oauthError("invalid_grant", "grant is invalid, expired or revoked");
     await store.deleteToken(asked!.hash);
     if (!(await store.consume([tokenQuota(account)], now()))) {
-      return oauthError("rate_limited", "token quota reached", 429);
+      return rateLimited("token quota reached", 3600);
     }
     return json(await issue(account, asked!.scopes));
   }
@@ -1222,7 +1239,7 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
       quota.push({ key: `dcr:client:${hash(caller)}`, max: limits.registrationsPerClientPerHour, windowSeconds: 3600 });
     }
     if (!(await store.consume(quota, now()))) {
-      return oauthError("rate_limited", "registration quota reached", 429);
+      return rateLimited("registration quota reached", 3600);
     }
     const redirects = meta.redirect_uris;
     if (
@@ -1378,7 +1395,7 @@ ${config.docs ? `\n${config.docs}\n` : ""}`;
       windowSeconds: 60,
     };
     if (!(await store.consume([quota], now()))) {
-      return { ok: false, response: json({ error: "rate_limited" }, 429) };
+      return { ok: false, response: json({ error: "rate_limited" }, 429, { "retry-after": "60" }) };
     }
     const agent = { accountId: account.id, scopes: record.scopes, ownerId: account.ownerId };
     return { ok: true, agent };

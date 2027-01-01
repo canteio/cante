@@ -2,6 +2,13 @@
 
 All three packages share one version number.
 
+## Unreleased
+
+- Fix: a refresh that hit the token quota spent the refresh token first, so the agent's retry
+  looked like reuse and ended its sign-in. Scope and quota are now checked before the refresh
+  token is used, and a refused refresh leaves it working.
+- Every `429` now sends `Retry-After` (3600 seconds for hourly quotas).
+
 ## 0.3.0 (Dec 30, 2026)
 
 Only `@canteio/core` changes. `@canteio/nextjs` and `@canteio/supabase` get the new version so the

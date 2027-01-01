@@ -237,3 +237,43 @@ test("client assertions last at most five minutes and name one audience", async 
   assert.equal((await device(await sign([origin], 300))).status, 401, "aud must be a single string");
   assert.equal((await device(await sign(origin, 300))).status, 200);
 });
+
+async function signIn(t: ReturnType<typeof setup>) {
+  const reg = await (await t.cante.handle(new Request(origin + "/agent/identity", { method: "POST", body: '{"type":"anonymous"}' }))).json();
+  return (await t.post("/oauth2/token", { grant_type: JWT_BEARER_GRANT, assertion: reg.identity_assertion })).json();
+}
+
+test("a refresh past the token quota waits instead of ending the sign-in", async () => {
+  const t = setup({}, { limits: { tokensPerAccountPerHour: 2 } });
+  const first = await signIn(t);
+  const second = await (await t.post("/oauth2/token", { grant_type: "refresh_token", refresh_token: first.refresh_token })).json();
+
+  const limited = await t.post("/oauth2/token", { grant_type: "refresh_token", refresh_token: second.refresh_token });
+  assert.equal(limited.status, 429);
+  assert.equal(limited.headers.get("retry-after"), "3600");
+  const again = await t.post("/oauth2/token", { grant_type: "refresh_token", refresh_token: second.refresh_token });
+  assert.equal(again.status, 429, "a retry inside the window is still only rate limited");
+
+  t.advance(3600);
+  const later = await t.post("/oauth2/token", { grant_type: "refresh_token", refresh_token: second.refresh_token });
+  assert.equal(later.status, 200, "the same refresh token works once the window passes");
+});
+
+test("a refresh asking for a scope it lacks leaves the refresh token usable", async () => {
+  const t = setup();
+  const first = await signIn(t);
+  const bad = await t.post("/oauth2/token", { grant_type: "refresh_token", refresh_token: first.refresh_token, scope: "write" });
+  assert.equal(bad.status, 400);
+  assert.equal((await bad.json()).error, "invalid_scope");
+  const good = await t.post("/oauth2/token", { grant_type: "refresh_token", refresh_token: first.refresh_token });
+  assert.equal(good.status, 200);
+});
+
+test("a spent registration quota says when to come back", async () => {
+  const t = setup({}, { limits: { registrationsPerHour: 1 } });
+  const register = () => t.cante.handle(new Request(origin + "/agent/identity", { method: "POST", body: '{"type":"anonymous"}' }));
+  assert.ok((await register()).ok);
+  const limited = await register();
+  assert.equal(limited.status, 429);
+  assert.equal(limited.headers.get("retry-after"), "3600");
+});
