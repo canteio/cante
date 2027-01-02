@@ -18,4 +18,17 @@ https://github.com/canteio/cante/blob/main/docs/agents.md
 Check a running app (from 0.3.0): `npx @canteio/core check http://localhost:3000 /api/notes`. It
 signs up as a new agent, calls the route, signs out, and prints what passed, never the tokens.
 
+Let people add your MCP server in one tap:
+
+```ts
+import { mcpInstallLinks, mcpInstallCommands } from "@canteio/core/install-links";
+
+const server = { name: "Notes", url: "https://notes.example.com/mcp" };
+mcpInstallLinks(server);    // { claude, cursor, vscode } links
+mcpInstallCommands(server); // { claudeCode, codex, gemini, vscode } commands
+```
+
+Each link only fills in the app's own add screen. The person confirms there, then signs in
+with OAuth as usual.
+
 MIT
