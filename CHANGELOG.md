@@ -2,6 +2,11 @@
 
 All three packages share one version number.
 
+## Unreleased
+
+- `@canteio/core/install-links`: build "Add to Claude", "Add to Cursor" and "Add to VS Code" links
+  and one-line CLI commands (Claude Code, Codex, Gemini CLI, VS Code) for your MCP endpoint.
+
 ## 0.3.1 (Jan 2, 2027)
 
 Only `@canteio/core` changes.
