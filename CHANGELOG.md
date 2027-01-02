@@ -2,7 +2,9 @@
 
 All three packages share one version number.
 
-## Unreleased
+## 0.3.1 (Jan 2, 2027)
+
+Only `@canteio/core` changes.
 
 - Fix: a refresh that hit the token quota spent the refresh token first, so the agent's retry
   looked like reuse and ended its sign-in. Scope and quota are now checked before the refresh

@@ -1,6 +1,6 @@
 {
   "name": "@canteio/nextjs",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Open-source auth for AI agents, for Next.js: App Router route handlers and a withAgent wrapper.",
   "license": "MIT",
   "repository": {
